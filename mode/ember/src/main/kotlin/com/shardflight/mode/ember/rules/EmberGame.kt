@@ -38,6 +38,10 @@ class EmberGame(seed: Long) : EndlessGame(seed) {
 
     private var nextIsCrack = false
 
+    override fun logKind(o: Obstacle): String = if (isCrack(o)) "crack" else super.logKind(o)
+
+    override fun logValues(next: Obstacle?): List<Pair<String, Any>> = listOf("fire" to fire)
+
     /** Narrow cracks are drawn with a glow. */
     fun isCrack(o: Obstacle): Boolean = o.mark == CRACK_MARK
 

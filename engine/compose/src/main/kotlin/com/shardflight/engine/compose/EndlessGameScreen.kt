@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shardflight.engine.EndlessGame
 import com.shardflight.engine.GameEvent
+import com.shardflight.engine.RunRecorder
 import com.shardflight.engine.RunResult
 import com.shardflight.engine.RunState
 import kotlinx.coroutines.delay
@@ -57,7 +59,17 @@ fun <G : EndlessGame> EndlessGameScreen(
             outer.onEvent(event)
         }
     }
-    val frames = rememberGameFrames(game, paused, wrapped)
+    val playLog = LocalPlayLog.current
+    val recorder = remember(game) { playLog?.let { RunRecorder(game, System.currentTimeMillis()) } }
+    val frames = rememberGameFrames(game, paused, wrapped) { seconds ->
+        if (recorder != null && !recorder.finished) {
+            recorder.frame(seconds)
+            if (recorder.finished) playLog?.save(recorder.name, recorder.log())
+        }
+    }
+    DisposableEffect(game) {
+        onDispose { if (recorder != null && recorder.leave()) playLog?.save(recorder.name, recorder.log()) }
+    }
     val score by remember(game) { derivedStateOf { frames.value; game.score } }
     val state by remember(game) { derivedStateOf { frames.value; game.state } }
     val stage by remember(game) { derivedStateOf { frames.value; game.stageName } }
@@ -74,7 +86,7 @@ fun <G : EndlessGame> EndlessGameScreen(
     }
 
     Box(modifier.fillMaxSize()) {
-        GameCanvas(game, frames, letterbox, render = render)
+        GameCanvas(game, frames, letterbox, onTap = { game.tap(); recorder?.tap() }, render = render)
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (state != RunState.Ready) {
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -41,6 +41,12 @@ abstract class EndlessGame(seed: Long) : FlightGame(seed) {
 
     override fun speedScale(): Float = 1f + 0.35f * difficulty
 
+    /** What kind of obstacle this is, for play logs. */
+    open fun logKind(o: Obstacle): String = if (o.moves) "moving" else "fixed"
+
+    /** Extra numbers for play logs, such as fire or light. [next] is the obstacle ahead. */
+    open fun logValues(next: Obstacle?): List<Pair<String, Any>> = emptyList()
+
     /** Gap size for the next obstacle. */
     protected abstract fun nextGap(): Float
 

@@ -52,6 +52,9 @@ class EchoGame(seed: Long) : EndlessGame(seed) {
         return maxOf(0.05f, near, lit)
     }
 
+    override fun logValues(next: Obstacle?): List<Pair<String, Any>> =
+        if (next == null) emptyList() else listOf("light" to visibility(next))
+
     fun ringRadius(start: Float): Float = (time - start) * RING_SPEED
     fun ringAlpha(start: Float): Float = (1f - (time - start) / RING_LIFE).coerceIn(0f, 1f)
 

@@ -27,6 +27,8 @@ class TickGame(seed: Long) : EndlessGame(seed) {
         return currentTimeScale
     }
 
+    override fun logValues(next: Obstacle?): List<Pair<String, Any>> = listOf("timeScale" to currentTimeScale)
+
     override fun nextGap(): Float = maxOf(118f, nextFloat(150f, 165f) * (1f - 0.22f * difficulty))
 
     override fun newObstacle(x: Float, centerY: Float, gap: Float): Obstacle = Obstacle(
