@@ -67,7 +67,7 @@ internal fun SkyMapScreen(
     hero: BirdStyle,
     onBack: () -> Unit,
     onVillage: () -> Unit,
-    onForest: () -> Unit,
+    onWorld: (WorldSpec) -> Unit,
 ) {
     val scroll = rememberScrollState()
     var scrolled by remember { mutableStateOf(false) }
@@ -110,11 +110,15 @@ internal fun SkyMapScreen(
                     VillageArt(Modifier.size(150.dp, 130.dp))
                 }
                 LevelCatalog.worlds.forEachIndexed { i, world ->
-                    val locked = i > 0
+                    val locked = !isWorldUnlocked(i)
                     MapSpot(
-                        w, worldSpots[i], enabled = !locked, onClick = onForest,
+                        w, worldSpots[i], enabled = !locked, onClick = { onWorld(world) },
                         title = world.name,
-                        subtitle = if (locked) "Finish ${LevelCatalog.worlds[i - 1].name}" else "★ $forestStars of 30",
+                        subtitle = when {
+                            locked -> "Finish ${LevelCatalog.worlds[i - 1].name}"
+                            world.levels.isEmpty() -> "No levels yet"
+                            else -> "★ $forestStars of 30"
+                        },
                         locked = locked,
                         hero = if (i == 0) hero else null,
                     ) {

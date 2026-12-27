@@ -49,4 +49,11 @@ class StoryGameTest {
         assertEquals(1, game.hits)
         assertEquals(RunState.Playing, game.state)
     }
+
+    @Test
+    fun onlyTheFirstWorldIsOpenUnlessEverythingIsUnlocked() {
+        val worlds = LevelCatalog.worlds.indices
+        assertEquals(listOf(0), worlds.filter { isWorldUnlocked(it, unlockAll = false) })
+        assertEquals(worlds.toList(), worlds.filter { isWorldUnlocked(it, unlockAll = true) })
+    }
 }

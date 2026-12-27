@@ -62,6 +62,7 @@ import com.shardflight.designsystem.StarIcon
 import com.shardflight.designsystem.TopBar
 import com.shardflight.story.rules.LevelCatalog
 import com.shardflight.story.rules.LevelSpec
+import com.shardflight.story.rules.WorldSpec
 import kotlin.math.sin
 
 private val PathHeight = 1180.dp
@@ -135,6 +136,27 @@ internal fun LevelPathScreen(
         }
         selected?.let { level ->
             LevelIntro(level, stars[level.number] ?: 0, onPlay = { selected = null; onPlay(level) }, onClose = { selected = null })
+        }
+    }
+}
+
+/** Shown for a world without levels. Only debug builds can get here, because release builds keep those worlds locked. */
+@Composable
+internal fun EmptyWorldScreen(world: WorldSpec, onBack: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Sf.Sky, Sf.Cloud)))
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        TopBar(world.name, onBack)
+        Column(
+            Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            IslandArt(world, locked = false, Modifier.size(220.dp, 154.dp))
+            Text("No levels yet", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Sf.Ink)
         }
     }
 }

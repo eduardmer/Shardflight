@@ -18,12 +18,14 @@ import com.shardflight.designsystem.Sf
 import com.shardflight.engine.compose.GameFeedback
 import com.shardflight.progress.KeyValueStore
 import com.shardflight.story.rules.LevelCatalog
+import com.shardflight.story.rules.WorldSpec
 import kotlinx.coroutines.launch
 
 private sealed interface StoryScreen {
     data class Scenes(val slides: List<Slide>, val then: StoryScreen, val marks: String? = null) : StoryScreen
     data object Map : StoryScreen
     data object Levels : StoryScreen
+    data class EmptyWorld(val world: WorldSpec) : StoryScreen
     data class Play(val level: Int) : StoryScreen
 }
 
@@ -57,7 +59,7 @@ fun StoryFlow(
     BackHandler(enabled = screen != null) {
         screen = when (val s = screen) {
             is StoryScreen.Scenes -> s.then
-            StoryScreen.Levels, is StoryScreen.Play -> StoryScreen.Map
+            StoryScreen.Levels, is StoryScreen.EmptyWorld, is StoryScreen.Play -> StoryScreen.Map
             else -> {
                 onExit()
                 s
@@ -80,10 +82,15 @@ fun StoryFlow(
                 hero = hero,
                 onBack = onExit,
                 onVillage = { screen = StoryScreen.Scenes(Slides.intro, StoryScreen.Map) },
-                onForest = {
-                    screen = if (seenForest) StoryScreen.Levels else StoryScreen.Scenes(Slides.forest, StoryScreen.Levels, marks = "forest")
+                onWorld = { world ->
+                    screen = when {
+                        world.levels.isEmpty() -> StoryScreen.EmptyWorld(world)
+                        seenForest -> StoryScreen.Levels
+                        else -> StoryScreen.Scenes(Slides.forest, StoryScreen.Levels, marks = "forest")
+                    }
                 },
             )
+            is StoryScreen.EmptyWorld -> EmptyWorldScreen(s.world, onBack = { screen = StoryScreen.Map })
             StoryScreen.Levels -> LevelPathScreen(
                 stars = stars,
                 hero = hero,

@@ -30,3 +30,6 @@ class StoryProgress(private val store: KeyValueStore) {
  */
 internal fun isUnlocked(level: Int, stars: Map<Int, Int>, unlockAll: Boolean = BuildConfig.DEBUG): Boolean =
     unlockAll || level == 1 || (stars[level - 1] ?: 0) > 0
+
+/** Only the first world on the sky map is open for now. Debug builds open every world. */
+internal fun isWorldUnlocked(index: Int, unlockAll: Boolean = BuildConfig.DEBUG): Boolean = unlockAll || index == 0
