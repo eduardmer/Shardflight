@@ -196,22 +196,30 @@ fun CoinIcon(modifier: Modifier = Modifier) {
     }
 }
 
+/** Switch on a translucent card, for night-sky screens. */
 @Composable
 fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .background(Color(0xCCFFFFFF), RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0x26FFFFFF))
             .clickable(role = Role.Switch) { onChange(!checked) }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Sf.Ink, fontSize = 16.sp)
+        Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Color.White, fontSize = 17.sp)
         Switch(
             checked = checked,
             onCheckedChange = null,
-            colors = SwitchDefaults.colors(checkedTrackColor = Sf.LeafDark, checkedThumbColor = Color.White),
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = Sf.Sun,
+                checkedThumbColor = Sf.SunInk,
+                uncheckedTrackColor = Color(0x33000000),
+                uncheckedThumbColor = Color(0xFFDCD8F2),
+                uncheckedBorderColor = Color(0x80DCD8F2),
+            ),
         )
     }
 }

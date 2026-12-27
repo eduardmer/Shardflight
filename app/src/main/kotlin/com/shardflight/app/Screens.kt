@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 
 private val DarkCard = Color(0x26FFFFFF)
 private val SoftText = Color(0xFFDCD8F2)
-private val skyBrush = Brush.verticalGradient(0f to Sf.Sky, 0.85f to Sf.Cloud)
+private val DuskButton = Color(0xFF454070)
 
 @Composable
 fun HomeScreen(
@@ -121,7 +121,7 @@ fun HomeScreen(
             Column(Modifier.padding(horizontal = 26.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BigButton("Story", onStory)
                 BigButton("Endless", onEndless, color = Sf.Aqua, contentColor = Sf.AquaInk)
-                BigButton("My flock", onFlock, color = Color(0xFF454070), contentColor = Color.White)
+                BigButton("My flock", onFlock, color = DuskButton, contentColor = Color.White)
             }
         }
     }
@@ -281,9 +281,14 @@ fun SettingsScreen(
 ) {
     var confirm by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(skyBrush).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        TopBar("Settings", onBack)
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LightStatusIcons()
+    NightBackdrop(Modifier.fillMaxSize())
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        TopBar("Settings", onBack, titleColor = Color.White)
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             ToggleRow("Sound effects", sound, onSound)
             ToggleRow("Vibration", vibration, onVibration)
             Spacer(Modifier.size(8.dp))
@@ -299,11 +304,11 @@ fun SettingsScreen(
                         done = false
                     }
                 },
-                color = Sf.Cream,
-                contentColor = Sf.Ink,
+                color = DuskButton,
+                contentColor = Color.White,
                 fontSize = 17,
             )
-            if (done) Text("Progress on this device was reset.", color = Sf.InkSoft, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            if (done) Text("Progress on this device was reset.", color = SoftText, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
     }
 }
