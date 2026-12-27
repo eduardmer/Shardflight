@@ -7,7 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 
-/** Keeps the latest endless runs as files inside the app. Nothing leaves the device by itself. */
+/** Keeps the latest endless and story runs as files inside the app. Nothing leaves the device by itself. */
 class PlayLogFiles(context: Context) : PlayLogSink {
     private val folder = File(context.filesDir, "playlogs")
     private val writer = Executors.newSingleThreadExecutor()

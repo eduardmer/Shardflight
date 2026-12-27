@@ -55,6 +55,8 @@ data class LevelSpec(
     /** A chick hides in one gap. */
     val rescue: Boolean = false,
     val speed: Float = 150f,
+    /** How far Sky Stars sit above or below the straight path, switching side each time. Gaps with a hazard place their own star. */
+    val starOffset: Float = 0f,
     /** Falling sprinkles, only for looks. */
     val sprinkles: Boolean = false,
     val seed: Long = number * 977L + 13L,
@@ -75,16 +77,16 @@ object LevelCatalog {
         id = "forest",
         name = "Sunny Forest",
         levels = listOf(
-            LevelSpec(1, "First Flap", 8, 200f, 188f, starTarget = 3, challenge = Challenge.NoHit, challengeText = NO_HIT),
-            LevelSpec(2, "Flower Path", 10, 184f, 170f, starTarget = 4, challenge = Challenge.AllStars, challengeText = ALL_STARS),
-            LevelSpec(3, "Winding Woods", 12, 170f, 156f, Pattern.Alternate, starTarget = 5, challenge = Challenge.AllStars, challengeText = "Don't miss a Sky Star"),
-            LevelSpec(4, "Gentle Breeze", 12, 176f, 162f, wind = 90f, starTarget = 5, challenge = Challenge.NoHit, challengeText = NO_HIT, note = "A soft breeze pushes Pip up and down"),
-            LevelSpec(5, "Vine Swing", 12, 174f, 160f, movingEvery = 4, moveAmplitude = 50f, starTarget = 5, challenge = Challenge.NoHit, challengeText = "Pass the swinging vines cleanly", note = "Every fourth branch swings"),
-            LevelSpec(6, "Leafy Lanes", 13, 168f, 154f, starTarget = 6, challenge = Challenge.AllStars, challengeText = ALL_STARS),
-            LevelSpec(7, "Branch Bridge", 14, 162f, 148f, starTarget = 6, challenge = Challenge.NoHit, challengeText = NO_HIT),
-            LevelSpec(8, "Pollen Party", 14, 162f, 150f, wind = 50f, starTarget = 7, challenge = Challenge.AllStars, challengeText = "Collect the whole pollen trail"),
-            LevelSpec(9, "Forest Flight", 15, 160f, 146f, wind = 60f, movingEvery = 3, moveAmplitude = 55f, starTarget = 7, challenge = Challenge.NoHit, challengeText = NO_HIT, note = "Breeze and swinging branches together"),
-            LevelSpec(10, "The Old Oak", 18, 160f, 146f, wind = 40f, movingEvery = 3, moveAmplitude = 50f, starTarget = 8, challenge = Challenge.NoHit, challengeText = NO_HIT, note = "The longest forest flight"),
+            LevelSpec(1, "First Flap", 8, 190f, 178f, speed = 160f, starTarget = 4, challenge = Challenge.NoHit, challengeText = NO_HIT),
+            LevelSpec(2, "Flower Path", 10, 170f, 156f, speed = 164f, starOffset = 20f, starTarget = 6, challenge = Challenge.AllStars, challengeText = ALL_STARS),
+            LevelSpec(3, "Winding Woods", 12, 165f, 151f, Pattern.Alternate, speed = 162f, starOffset = 20f, starTarget = 7, challenge = Challenge.AllStars, challengeText = "Don't miss a Sky Star"),
+            LevelSpec(4, "Gentle Breeze", 12, 162f, 148f, wind = 90f, speed = 170f, starOffset = 25f, starTarget = 7, challenge = Challenge.NoHit, challengeText = NO_HIT, note = "A soft breeze pushes Pip up and down"),
+            LevelSpec(5, "Vine Swing", 12, 158f, 144f, movingEvery = 3, moveAmplitude = 60f, speed = 174f, starOffset = 30f, starTarget = 7, challenge = Challenge.NoHit, challengeText = "Pass the swinging vines cleanly", note = "Every third branch swings"),
+            LevelSpec(6, "Leafy Lanes", 13, 158f, 144f, movingEvery = 4, moveAmplitude = 45f, speed = 172f, starOffset = 30f, starTarget = 8, challenge = Challenge.AllStars, challengeText = ALL_STARS, note = "Some branches swing"),
+            LevelSpec(7, "Branch Bridge", 14, 157f, 143f, movingEvery = 3, moveAmplitude = 45f, speed = 172f, starOffset = 30f, starTarget = 8, challenge = Challenge.NoHit, challengeText = NO_HIT),
+            LevelSpec(8, "Pollen Party", 14, 152f, 140f, wind = 50f, movingEvery = 4, moveAmplitude = 50f, speed = 177f, starOffset = 35f, starTarget = 8, challenge = Challenge.AllStars, challengeText = "Collect the whole pollen trail"),
+            LevelSpec(9, "Forest Flight", 15, 150f, 136f, wind = 60f, movingEvery = 2, moveAmplitude = 60f, speed = 178f, starOffset = 35f, starTarget = 9, challenge = Challenge.NoHit, challengeText = NO_HIT, note = "Breeze and swinging branches together"),
+            LevelSpec(10, "The Old Oak", 18, 152f, 138f, wind = 40f, movingEvery = 3, moveAmplitude = 55f, speed = 178f, starOffset = 35f, starTarget = 11, challenge = Challenge.NoHit, challengeText = NO_HIT, note = "The longest forest flight"),
         ),
     )
 
