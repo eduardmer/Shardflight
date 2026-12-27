@@ -3,7 +3,7 @@
 An original one-tap flying game for Android, built with Kotlin and Jetpack Compose.
 
 - **Story:** Pip sets out to bring back the four Star Shards of the Sky Lantern. Four worlds with 10 levels each: Sunny Forest (breeze, swinging branches), Bubble Ocean (currents, jellyfish, bubble rings), Candy Kingdom (mint wheels, sliding taffy gates, marshmallow bounce pads) and Star Galaxy (orbiting planets, meteors, gravity gates, low gravity). Every level has Sky Stars, a one-hit shield and three-star results, and each world opens and ends with a story scene. Finishing a world brings a new bird into the flock.
-- **Endless:** three flying styles, each harder in stages at 10, 25, 45 and 70 points.
+- **Endless:** three flying styles, each harder in stages at 10, 25, 45 and 70 points. Some gaps start to move up and down at 25 points in Ember Drift and 45 in Echo Moth; in Tickwing they always do.
   - **Echo Moth:** the cave is dark, and each tap lifts you and lights the rock for a moment.
   - **Ember Drift:** each tap burns your spark smaller. Small sparks fit narrow cracks but can burn out.
   - **Tickwing:** time only moves while you flap.

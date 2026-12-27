@@ -13,9 +13,17 @@ class EchoGame(seed: Long) : EndlessGame(seed) {
     val rings = ArrayList<Float>()
 
     /** How long rock stays visible after a ring reaches it. Shorter at higher stages. */
-    val fadeTime: Float get() = 1.4f - 0.6f * difficulty
+    val fadeTime: Float get() = 1.2f - 0.5f * difficulty
 
     override fun nextGap(): Float = maxOf(122f, nextFloat(155f, 178f) * (1f - 0.22f * difficulty))
+
+    /** From 45 points some gaps swing slowly. Later and gentler than other modes, because the rock is dark between flaps. */
+    override fun newObstacle(x: Float, centerY: Float, gap: Float): Obstacle = maybeMoving(
+        x, centerY, gap,
+        chance = if (difficulty < MOVING_FROM) 0f else 1.2f * difficulty - 0.6f,
+        reach = 25f * difficulty,
+        swing = 1.5f * difficulty,
+    )
 
     override fun onFlap() {
         super.onFlap()
@@ -49,6 +57,9 @@ class EchoGame(seed: Long) : EndlessGame(seed) {
 
     companion object {
         const val ID = "echo"
+
+        /** Difficulty where gaps start to move: 45 points. */
+        const val MOVING_FROM = 0.75f
         const val RING_SPEED = 620f
         const val RING_LIFE = 1.2f
     }

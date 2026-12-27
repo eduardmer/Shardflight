@@ -98,12 +98,12 @@ private fun DrawScope.drawEmber(g: EmberGame) {
         drawRect(Basalt, Offset(o.x, o.bottom), Size(o.width, World.FLOOR - o.bottom))
         drawRect(Lava, Offset(o.x, o.top - 5f), Size(o.width, 5f))
         drawRect(Lava, Offset(o.x, o.bottom), Size(o.width, 5f))
-        if (o.gap < 100f) glow(o.x + o.width / 2f, o.centerY, o.gap * 0.6f, Color(0x30FFAA55))
+        if (g.isCrack(o)) glow(o.x + o.width / 2f, o.centerY, o.gap * 0.6f, Color(0x30FFAA55))
     }
     for (p in g.pickups) {
         if (p.taken) continue
         glow(p.x, p.y, 18f, Color(0xE6FFDC6E))
-        drawCircle(Color(0xFFFFF2B0), 4f, Offset(p.x, p.y))
+        drawCircle(Color(0xFFFFF2B0), EmberGame.EMBER_RADIUS, Offset(p.x, p.y))
     }
     drawRect(Color(0xFF1A0A07), Offset(0f, World.FLOOR), Size(World.WIDTH, World.HEIGHT))
     drawRect(Color(0xFFFF5A1A), Offset(0f, World.FLOOR), Size(World.WIDTH, 3f))

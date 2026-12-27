@@ -10,6 +10,8 @@ class Obstacle(
     val moves: Boolean = false,
     val amplitude: Float = 0f,
     val phase: Float = 0f,
+    /** How fast the gap swings up and down, in radians per second. Fixed for the obstacle's whole life. */
+    val swing: Float = 0f,
 ) {
     /** Current gap centre, updated by the game every step. */
     var centerY: Float = baseY

@@ -1,5 +1,7 @@
 package com.shardflight.engine
 
+import kotlin.math.sin
+
 /** Score thresholds where an endless run gets harder. */
 object EndlessStages {
     val stages: List<Pair<Int, String>> = listOf(
@@ -26,6 +28,12 @@ abstract class EndlessGame(seed: Long) : FlightGame(seed) {
     open val baseSpacing: Float = 220f
     open val maxJump: Float = 150f
 
+    /** Where new obstacles appear, just off the right edge. */
+    protected open val spawnX: Float = World.WIDTH + 40f
+
+    /** Largest height change between one gap and the next. */
+    protected open val jump: Float get() = maxJump + 110f * difficulty
+
     val difficulty: Float get() = EndlessStages.level(score)
     val stageName: String get() = EndlessStages.nameFor(score)
 
@@ -41,14 +49,33 @@ abstract class EndlessGame(seed: Long) : FlightGame(seed) {
     protected open fun newObstacle(x: Float, centerY: Float, gap: Float): Obstacle =
         Obstacle(x = x, width = 58f, baseY = centerY, gap = gap)
 
+    /**
+     * An obstacle that has a [chance] to swing gently up and down by [reach].
+     * Two in a row never move, and the height change around a moving one is smaller, so it can always be passed.
+     */
+    protected fun maybeMoving(x: Float, centerY: Float, gap: Float, chance: Float, reach: Float, swing: Float): Obstacle {
+        val last = obstacles.lastOrNull()
+        val moves = chance > 0f && last?.moves != true && random.nextFloat() < chance
+        val amplitude = if (moves) reach else 0f
+        val swingRoom = maxOf(amplitude, last?.amplitude ?: 0f)
+        val limit = jump - swingRoom
+        val y = if (last == null || swingRoom == 0f) centerY else centerY.coerceIn(last.baseY - limit, last.baseY + limit)
+        return Obstacle(
+            x = x, width = 58f, baseY = y, gap = gap, moves = moves, amplitude = amplitude,
+            phase = if (moves) nextFloat(0f, 6.28f) else 0f, swing = swing,
+        )
+    }
+
+    override fun centerOf(o: Obstacle): Float =
+        if (o.moves) o.baseY + o.amplitude * sin(worldTime * o.swing + o.phase) else o.baseY
+
     override fun spawnIfNeeded() {
         val last = obstacles.lastOrNull()
-        if (last != null && last.x > World.WIDTH + 40f - spacing) return
+        if (last != null && last.x > spawnX - spacing) return
         val gap = nextGap()
-        val jump = maxJump + 110f * difficulty
         val previous = last?.baseY ?: (World.HEIGHT * 0.45f)
         val center = (previous + nextFloat(-jump, jump)).coerceIn(170f, World.FLOOR - 160f)
-        val o = newObstacle(World.WIDTH + 40f, center, gap)
+        val o = newObstacle(spawnX, center, gap)
         obstacles += o
         onSpawned(o)
     }
