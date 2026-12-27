@@ -85,6 +85,9 @@ class StoryGame(val spec: LevelSpec) : FlightGame(spec.seed) {
         private set
     var hits: Int = 0
         private set
+    /** What the latest hit was, for the play log: a wall side, a [HazardKind] name or "Ground". */
+    var lastHitBy: String = ""
+        private set
     var collected: Int = 0
         private set
     val totalStars: Int
@@ -291,7 +294,7 @@ class StoryGame(val spec: LevelSpec) : FlightGame(spec.seed) {
                 val rr = h.radius + radius - 3f
                 dx * dx + dy * dy < rr * rr
             }
-            if (hit && takeHit(hitMessage)) return
+            if (hit && takeHit(hitMessage, h.kind.name)) return
         }
         if (y + radius > World.FLOOR - PAD_HEIGHT) {
             val pad = zones.firstOrNull { it.kind == ZoneKind.Pad && it.covers(x) }
@@ -313,20 +316,22 @@ class StoryGame(val spec: LevelSpec) : FlightGame(spec.seed) {
         return dx * dx + dy * dy < reach * reach
     }
 
-    override fun onHit(o: Obstacle): Boolean = takeHit(hitMessage)
+    override fun onHit(o: Obstacle): Boolean = takeHit(hitMessage, if (y < o.centerY) "WallTop" else "WallBottom")
 
     override fun onGround() {
         if (shield > 0 || invulnerable) {
-            if (!invulnerable) takeHit("")
+            if (!invulnerable) takeHit("", GROUND)
             y = World.FLOOR - radius
             vy = -420f
         } else {
+            lastHitBy = GROUND
             finish(false, "You hit the ground")
         }
     }
 
-    private fun takeHit(message: String): Boolean {
+    private fun takeHit(message: String, by: String): Boolean {
         if (invulnerable) return false
+        lastHitBy = by
         if (shield > 0) {
             shield = 0
             hits++
@@ -371,6 +376,7 @@ class StoryGame(val spec: LevelSpec) : FlightGame(spec.seed) {
         c.copyRunFrom(this)
         c.shield = shield
         c.hits = hits
+        c.lastHitBy = lastHitBy
         c.collected = collected
         c.finishX = finishX
         c.invulnerableUntil = invulnerableUntil
@@ -392,6 +398,7 @@ class StoryGame(val spec: LevelSpec) : FlightGame(spec.seed) {
         const val RING_REACH = 36f
         const val PAD_HEIGHT = 18f
         const val KIND_STAR = 1
+        private const val GROUND = "Ground"
         const val KIND_SHIELD = 2
     }
 }

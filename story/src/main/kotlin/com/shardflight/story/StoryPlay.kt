@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -52,12 +53,14 @@ import com.shardflight.designsystem.StarIcon
 import com.shardflight.engine.RunState
 import com.shardflight.engine.compose.GameCanvas
 import com.shardflight.engine.compose.GameFeedback
+import com.shardflight.engine.compose.LocalPlayLog
 import com.shardflight.engine.compose.ReadyCard
 import com.shardflight.engine.compose.StageBanner
 import com.shardflight.engine.compose.rememberGameFrames
 import com.shardflight.story.rules.Challenge
 import com.shardflight.story.rules.LevelSpec
 import com.shardflight.story.rules.StoryGame
+import com.shardflight.story.rules.StoryRecorder
 
 @Composable
 internal fun StoryPlayScreen(
@@ -75,7 +78,17 @@ internal fun StoryPlayScreen(
     val game = remember(spec, runId) { StoryGame(spec) }
     var paused by remember(game) { mutableStateOf(false) }
     var showResult by remember(game) { mutableStateOf(false) }
-    val frames = rememberGameFrames(game, paused || showResult, feedback)
+    val playLog = LocalPlayLog.current
+    val recorder = remember(game) { playLog?.let { StoryRecorder(game, System.currentTimeMillis()) } }
+    val frames = rememberGameFrames(game, paused || showResult, feedback) { seconds ->
+        if (recorder != null && !recorder.finished) {
+            recorder.frame(seconds)
+            if (recorder.finished) playLog?.save(recorder.name, recorder.log())
+        }
+    }
+    DisposableEffect(game) {
+        onDispose { if (recorder != null && recorder.leave()) playLog?.save(recorder.name, recorder.log()) }
+    }
     val state by remember(game) { derivedStateOf { frames.value; game.state } }
     val collected by remember(game) { derivedStateOf { frames.value; game.collected } }
     val progress by remember(game) { derivedStateOf { frames.value; (game.progress * 50).toInt() / 50f } }
@@ -105,7 +118,7 @@ internal fun StoryPlayScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        GameCanvas(game, frames, look.top) { drawStoryLevel(it, hero) }
+        GameCanvas(game, frames, look.top, onTap = { game.tap(); recorder?.tap() }) { drawStoryLevel(it, hero) }
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (state != RunState.Ready) {
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
