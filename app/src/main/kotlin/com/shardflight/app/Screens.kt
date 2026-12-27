@@ -227,7 +227,7 @@ fun EndlessPlayScreen(mode: EndlessMode, data: AppData, feedback: GameFeedback, 
 }
 
 @Composable
-fun FlockScreen(selected: Int, onSelect: (Int) -> Unit, onBack: () -> Unit) {
+fun FlockScreen(selected: Int, friends: Set<String>, onSelect: (Int) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(skyBrush).windowInsetsPadding(WindowInsets.safeDrawing)) {
         TopBar("My flock", onBack)
         Column(
@@ -238,8 +238,8 @@ fun FlockScreen(selected: Int, onSelect: (Int) -> Unit, onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEachIndexed { col, b ->
                         val index = row * 2 + col
-                        val open = b == Birds.Pip
-                        val isSelected = index == selected || (selected !in Birds.flock.indices && open)
+                        val open = b.id in friends
+                        val isSelected = index == selected
                         Column(
                             Modifier
                                 .weight(1f)

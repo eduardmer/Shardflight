@@ -170,6 +170,33 @@ abstract class FlightGame(seed: Long) {
 
     protected fun nextFloat(from: Float, until: Float): Float = from + random.nextFloat() * (until - from)
 
+    /**
+     * Copies the moving state of [other], a run of the same level built from the same seed.
+     * Lets story levels make exact copies for test bots that look ahead.
+     */
+    protected fun copyRunFrom(other: FlightGame) {
+        state = other.state
+        time = other.time
+        worldTime = other.worldTime
+        y = other.y
+        vy = other.vy
+        lastTap = other.lastTap
+        score = other.score
+        endedAt = other.endedAt
+        endMessage = other.endMessage
+        obstacles.forEachIndexed { i, o ->
+            val src = other.obstacles[i]
+            o.x = src.x
+            o.centerY = src.centerY
+            o.passed = src.passed
+            o.mark = src.mark
+        }
+        pickups.forEachIndexed { i, p ->
+            p.x = other.pickups[i].x
+            p.taken = other.pickups[i].taken
+        }
+    }
+
     open fun result(): RunResult = RunResult(
         modeId = modeId,
         score = score,
