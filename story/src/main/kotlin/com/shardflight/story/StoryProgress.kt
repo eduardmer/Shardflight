@@ -24,5 +24,9 @@ class StoryProgress(private val store: KeyValueStore) {
     }
 }
 
-/** A level is open when it is the first one or the one before it has at least one star. */
-internal fun isUnlocked(level: Int, stars: Map<Int, Int>): Boolean = level == 1 || (stars[level - 1] ?: 0) > 0
+/**
+ * A level is open when it is the first one or the one before it has at least one star.
+ * Debug builds open every level so any of them can be tested straight away.
+ */
+internal fun isUnlocked(level: Int, stars: Map<Int, Int>, unlockAll: Boolean = BuildConfig.DEBUG): Boolean =
+    unlockAll || level == 1 || (stars[level - 1] ?: 0) > 0
