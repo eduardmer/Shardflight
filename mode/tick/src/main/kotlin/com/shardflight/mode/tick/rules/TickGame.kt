@@ -4,7 +4,6 @@ import com.shardflight.engine.EndlessGame
 import com.shardflight.engine.Obstacle
 import com.shardflight.engine.RunState
 import com.shardflight.engine.World
-import kotlin.math.sin
 
 /** Tickwing: time only runs right after a flap. Between taps the world slows down and gates keep sliding. */
 class TickGame(seed: Long) : EndlessGame(seed) {
@@ -39,11 +38,12 @@ class TickGame(seed: Long) : EndlessGame(seed) {
         moves = true,
         amplitude = nextFloat(60f, 110f) * (1f + 0.3f * difficulty),
         phase = nextFloat(0f, 6.28f),
+        swing = 2.4f + 1.2f * difficulty,
     )
 
+    /** Uses the gate's own swing speed, so gates already on screen never jump when a new stage starts. */
     override fun centerOf(o: Obstacle): Float =
-        (o.baseY + o.amplitude * sin(worldTime * (2.4f + 1.2f * difficulty) + o.phase))
-            .coerceIn(o.gap / 2f + 30f, World.FLOOR - o.gap / 2f - 20f)
+        super.centerOf(o).coerceIn(o.gap / 2f + 30f, World.FLOOR - o.gap / 2f - 20f)
 
     override fun onHit(o: Obstacle): Boolean {
         finish(false, "A gate caught you")
