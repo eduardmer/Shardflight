@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Blade wing icon foreground: the angular Pip, kept inside the adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="55" android:translateY="56" android:rotation="-20">
+        <group android:scaleX="0.31" android:scaleY="0.31">
+            <group android:translateX="-100" android:translateY="-82">
+                <path android:fillColor="#FF22C7C0" android:pathData="M118,98L56,112L8,146L66,120Z" />
+                <path android:fillColor="#FFC8302E" android:pathData="M72,82L44,18L124,68Z" />
+                <path android:fillColor="#FFC8302E" android:pathData="M22,108L0,86L8,126Z" />
+                <path android:fillColor="#FFFF5A48" android:pathData="M22,108L72,70L132,60L172,78L196,92L170,100L142,118L92,132Z" />
+                <path android:fillColor="#FFFF7D66" android:pathData="M72,70L132,60L118,82Z" />
+                <path android:fillColor="#FFFFD2B8" android:pathData="M70,112L132,100L142,118L92,132Z" />
+                <path android:fillColor="#FFFFC24A" android:pathData="M172,78L196,92L170,100Z" />
+                <path android:fillColor="#FFFF8A6E" android:pathData="M84,88L66,6L146,72Z" />
+                <path android:fillColor="#FFFFB199" android:pathData="M84,88L66,6L104,70Z" />
+                <path android:fillColor="#FF5BD16B" android:pathData="M130,62L134,34L144,64Z" />
+                <path android:fillColor="#FFFFFFFF" android:pathData="M146,74L166,78L152,86Z" />
+                <path android:fillColor="#FF14122E" android:pathData="M153,77L163,79L155,84Z" />
+                <path android:strokeColor="#FF14122E" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M140,72L166,70" />
+            </group>
+        </group>
+    </group>
+</vector>
