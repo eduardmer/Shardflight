@@ -53,7 +53,7 @@ import com.shardflight.engine.compose.roundBox
 import com.shardflight.engine.compose.starShape
 import kotlin.math.max
 
-internal enum class SceneKind { Lantern, Dawn, Forest }
+internal enum class SceneKind { Lantern, Dawn, Forest, Ocean, Candy, Galaxy, ForestDone, OceanDone, CandyDone, GalaxyDone }
 
 internal data class Slide(val scene: SceneKind, val title: String, val text: String, val keeper: String? = null, val action: String = "Next")
 
@@ -69,14 +69,48 @@ internal object Slides {
             action = "To the sky map",
         ),
     )
-    val forest = listOf(
+    private val intros = listOf(
         Slide(
             SceneKind.Forest, "Sunny Forest",
             "The forest's little birds need help finding their way home.",
             keeper = "The Whirlwind tangled these branches. Fly gently, little one, and gather every Sky Star you see.",
             action = "Show the levels",
         ),
+        Slide(
+            SceneKind.Ocean, "Bubble Ocean",
+            "Streams of sky-water drift between the islands. Currents lift you, and jellyfish float by slowly.",
+            keeper = "Follow the bubbles, Pip. Bubbles is stuck inside a giant one, out past the coral.",
+            action = "Show the levels",
+        ),
+        Slide(
+            SceneKind.Candy, "Candy Kingdom",
+            "Mint wheels spin, taffy gates slide, and marshmallows bounce you back up.",
+            keeper = "The storm knocked the candy bridges out of place. Cherry is waiting behind the candy gate.",
+            action = "Show the levels",
+        ),
+        Slide(
+            SceneKind.Galaxy, "Star Galaxy",
+            "Planets circle, meteors swing along their paths, and some gates turn up into down.",
+            keeper = "The last shard floats among the tiny planets. Midnight knows these stars. Trust the gravity gates.",
+            action = "Show the levels",
+        ),
     )
+
+    private val endings = listOf(
+        Slide(SceneKind.ForestDone, "First shard found", "Flowers bloom, the first Star Shard lights the old oak, and the forest chick flies home."),
+        Slide(SceneKind.OceanDone, "Second shard found", "Bubbles rise into the sky, the giant bubble pops, and Bubbles joins your flock."),
+        Slide(SceneKind.CandyDone, "Third shard found", "The candy lights sparkle again, and Cherry joins your flock."),
+        Slide(
+            SceneKind.GalaxyDone, "The Sky Lantern shines",
+            "Stars form a path home and Midnight joins you. The four shards light the Sky Lantern, and the whole flock circles Sky Village.",
+        ),
+    )
+
+    fun worldIntro(world: Int): List<Slide> = listOf(intros[world])
+
+    /** The ending of a world; [nextWorld] names the button, or null after the last world. */
+    fun worldDone(world: Int, nextWorld: String?): List<Slide> =
+        listOf(endings[world].copy(action = if (nextWorld != null) "On to $nextWorld" else "Back to the sky map"))
 }
 
 @Composable
@@ -155,24 +189,31 @@ internal fun SceneArt(kind: SceneKind, hero: BirdStyle, modifier: Modifier = Mod
                 SceneKind.Lantern -> lanternScene(hero)
                 SceneKind.Dawn -> dawnScene(hero)
                 SceneKind.Forest -> forestScene(hero)
+                SceneKind.Ocean -> oceanScene(hero)
+                SceneKind.Candy -> candyScene(hero)
+                SceneKind.Galaxy -> galaxyScene(hero)
+                SceneKind.ForestDone -> worldDoneScene(0, hero)
+                SceneKind.OceanDone -> worldDoneScene(1, hero)
+                SceneKind.CandyDone -> worldDoneScene(2, hero)
+                SceneKind.GalaxyDone -> worldDoneScene(3, hero)
             }
         }
     }
 }
 
 /** Places a bird the way the original mock did: [x], [y] is the top-left of a [w]-wide box. */
-private fun DrawScope.birdAt(x: Float, y: Float, w: Float, style: BirdStyle, shadow: Boolean = true) {
+internal fun DrawScope.birdAt(x: Float, y: Float, w: Float, style: BirdStyle, shadow: Boolean = true) {
     drawBird(Offset(x + w / 2f, y + w * 58f / 120f), w, style, shadow = shadow)
 }
 
-private fun DrawScope.sky(top: Color, bottom: Color, stopAt: Float = 1f) {
+internal fun DrawScope.sky(top: Color, bottom: Color, stopAt: Float = 1f) {
     drawRect(
         Brush.verticalGradient(0f to top, stopAt to bottom, startY = -200f, endY = 400f),
         Offset(0f, -400f), Size(360f, 1200f),
     )
 }
 
-private fun DrawScope.starsField(count: Int, seed: Int) {
+internal fun DrawScope.starsField(count: Int, seed: Int) {
     val r = kotlin.random.Random(seed)
     repeat(count) { i ->
         drawCircle(Color.White, (i % 3) * 0.6f + 0.8f, Offset(r.nextFloat() * 360f, r.nextFloat() * 220f), alpha = 0.4f + (i % 4) * 0.15f)

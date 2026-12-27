@@ -2,7 +2,7 @@
 
 An original one-tap flying game for Android, built with Kotlin and Jetpack Compose.
 
-- **Story:** Pip sets out to bring back the four Star Shards of the Sky Lantern. Sunny Forest has 10 levels with Sky Stars, a one-hit shield and three-star results. The other three worlds are on the map and come later.
+- **Story:** Pip sets out to bring back the four Star Shards of the Sky Lantern. Four worlds with 10 levels each: Sunny Forest (breeze, swinging branches), Bubble Ocean (currents, jellyfish, bubble rings), Candy Kingdom (mint wheels, sliding taffy gates, marshmallow bounce pads) and Star Galaxy (orbiting planets, meteors, gravity gates, low gravity). Every level has Sky Stars, a one-hit shield and three-star results, and each world opens and ends with a story scene. Finishing a world brings a new bird into the flock.
 - **Endless:** three flying styles, each harder in stages at 10, 25, 45 and 70 points.
   - **Echo Moth:** the cave is dark, and each tap lifts you and lights the rock for a moment.
   - **Ember Drift:** each tap burns your spark smaller. Small sparks fit narrow cracks but can burn out.
@@ -15,7 +15,7 @@ An original one-tap flying game for Android, built with Kotlin and Jetpack Compo
 | `:engine:core` | Plain Kotlin game engine: fixed-step loop, physics, collision, endless stages. No Android code. |
 | `:engine:compose` | `GameCanvas`, the frame loop, shared endless screen, sound and vibration hooks. |
 | `:mode:echo`, `:mode:ember`, `:mode:tick` | One endless mode each: rules, drawing and a single entry composable. |
-| `:story` | Story scenes, sky map, level path, the 10 Sunny Forest levels and `StoryFlow`. |
+| `:story` | Story scenes, sky map, level path, all 40 levels and their hazards, and `StoryFlow`. |
 | `:core:designsystem` | Theme, buttons, panels and the bird artwork. |
 | `:core:progress` | `KeyValueStore` with a DataStore version. Each feature saves under its own key prefix. |
 | `:app` | Home, navigation, My flock, Settings, coins and the code that connects everything. |

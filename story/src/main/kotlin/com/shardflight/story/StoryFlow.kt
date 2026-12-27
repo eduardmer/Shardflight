@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 private sealed interface StoryScreen {
     data class Scenes(val slides: List<Slide>, val then: StoryScreen, val marks: String? = null) : StoryScreen
     data object Map : StoryScreen
-    data object Levels : StoryScreen
+    data class Levels(val world: Int) : StoryScreen
     data class Play(val level: Int) : StoryScreen
 }
 
@@ -42,7 +42,7 @@ fun StoryFlow(
 ) {
     val progress = remember(store) { StoryProgress(store) }
     val seenIntro by progress.seenIntro.collectAsState<Boolean, Boolean?>(initial = null)
-    val seenForest by progress.seenForest.collectAsState(initial = false)
+    val seenWorlds by progress.seenWorlds.collectAsState(initial = emptySet())
     val stars by progress.stars.collectAsState(initial = emptyMap())
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf<StoryScreen?>(null) }
@@ -57,7 +57,8 @@ fun StoryFlow(
     BackHandler(enabled = screen != null) {
         screen = when (val s = screen) {
             is StoryScreen.Scenes -> s.then
-            StoryScreen.Levels, is StoryScreen.Play -> StoryScreen.Map
+            is StoryScreen.Levels -> StoryScreen.Map
+            is StoryScreen.Play -> StoryScreen.Levels(LevelCatalog.level(s.level)?.worldIndex ?: 0)
             else -> {
                 onExit()
                 s
@@ -69,22 +70,22 @@ fun StoryFlow(
         when (val s = screen) {
             null -> Unit
             is StoryScreen.Scenes -> SceneScreen(s.slides, hero) {
-                when (s.marks) {
+                when (val m = s.marks) {
+                    null -> Unit
                     "intro" -> scope.launch { progress.markIntroSeen() }
-                    "forest" -> scope.launch { progress.markForestSeen() }
+                    else -> scope.launch { progress.markWorldSeen(m) }
                 }
                 screen = s.then
             }
             StoryScreen.Map -> SkyMapScreen(
-                forestStars = stars.values.sum(),
+                stars = stars,
                 hero = hero,
                 onBack = onExit,
                 onVillage = { screen = StoryScreen.Scenes(Slides.intro, StoryScreen.Map) },
-                onForest = {
-                    screen = if (seenForest) StoryScreen.Levels else StoryScreen.Scenes(Slides.forest, StoryScreen.Levels, marks = "forest")
-                },
+                onWorld = { world -> screen = openWorld(world, seenWorlds) },
             )
-            StoryScreen.Levels -> LevelPathScreen(
+            is StoryScreen.Levels -> LevelPathScreen(
+                world = LevelCatalog.worlds[s.world],
                 stars = stars,
                 hero = hero,
                 onBack = { screen = StoryScreen.Map },
@@ -93,23 +94,40 @@ fun StoryFlow(
             is StoryScreen.Play -> {
                 val spec = LevelCatalog.level(s.level)
                 if (spec == null) {
-                    screen = StoryScreen.Levels
+                    screen = StoryScreen.Map
                 } else {
-                    val next = LevelCatalog.level(s.level + 1)
+                    val world = spec.worldIndex
+                    val lastOfWorld = spec.number == LevelCatalog.worlds[world].levels.last().number
+                    val nextWorld = LevelCatalog.worlds.getOrNull(world + 1)
                     StoryPlayScreen(
                         spec = spec,
                         hero = hero,
                         feedback = feedback,
-                        hasNext = next != null,
+                        hasNext = true,
+                        nextLabel = if (lastOfWorld) "See the ending" else "Next level",
                         onWin = { earned, collected ->
                             scope.launch { progress.recordStars(spec.number, earned) }
                             onCoinsEarned(collected * 5)
                         },
-                        onNext = { if (next != null) screen = StoryScreen.Play(next.number) },
-                        onExit = { screen = StoryScreen.Levels },
+                        onNext = {
+                            screen = if (lastOfWorld) {
+                                val after = if (nextWorld != null) openWorld(nextWorld.index, seenWorlds) else StoryScreen.Map
+                                StoryScreen.Scenes(Slides.worldDone(world, nextWorld?.name), after)
+                            } else {
+                                StoryScreen.Play(spec.number + 1)
+                            }
+                        },
+                        onExit = { screen = StoryScreen.Levels(world) },
                     )
                 }
             }
         }
     }
+}
+
+/** The world's level path, after its opening scene the first time. */
+private fun openWorld(world: Int, seen: Set<String>): StoryScreen {
+    val spec = LevelCatalog.worlds[world]
+    val levels = StoryScreen.Levels(world)
+    return if (spec.id in seen) levels else StoryScreen.Scenes(Slides.worldIntro(world), levels, marks = spec.id)
 }

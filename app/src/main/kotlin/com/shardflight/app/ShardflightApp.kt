@@ -5,12 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.shardflight.designsystem.Birds
 import com.shardflight.engine.compose.rememberDeviceFeedback
 import com.shardflight.story.StoryFlow
+import com.shardflight.story.StoryProgress
 import kotlinx.coroutines.launch
 
 private enum class Screen { Home, EndlessPick, EndlessPlay, Story, Flock, Settings }
@@ -23,7 +25,9 @@ fun ShardflightApp(data: AppData) {
     val sound by data.sound.collectAsState(initial = true)
     val vibration by data.vibration.collectAsState(initial = true)
     val birdIndex by data.bird.collectAsState(initial = 0)
-    val bird = Birds.flock.getOrElse(birdIndex) { Birds.Pip }
+    val story = remember(data) { StoryProgress(data.store) }
+    val friends by story.friends.collectAsState(initial = setOf(Birds.Pip.id))
+    val bird = Birds.flock.getOrElse(birdIndex) { Birds.Pip }.takeIf { it.id in friends } ?: Birds.Pip
     val feedback = rememberDeviceFeedback(sound, vibration)
     val scope = rememberCoroutineScope()
 
@@ -62,7 +66,8 @@ fun ShardflightApp(data: AppData) {
             onExit = { screen = Screen.Home },
         )
         Screen.Flock -> FlockScreen(
-            selected = birdIndex,
+            selected = Birds.flock.indexOf(bird),
+            friends = friends,
             onSelect = { scope.launch { data.setBird(it) } },
             onBack = { screen = Screen.Home },
         )

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -63,25 +64,30 @@ private val villageSpot = Spot(50f, 930.dp)
 
 @Composable
 internal fun SkyMapScreen(
-    forestStars: Int,
+    stars: Map<Int, Int>,
     hero: BirdStyle,
     onBack: () -> Unit,
     onVillage: () -> Unit,
-    onForest: () -> Unit,
+    onWorld: (Int) -> Unit,
 ) {
+    val worlds = LevelCatalog.worlds
+    val current = worlds.indices.last { isWorldUnlocked(it, stars) }
+    val shards = worlds.count { (stars[it.levels.last().number] ?: 0) > 0 }
     val scroll = rememberScrollState()
+    val density = LocalDensity.current
     var scrolled by remember { mutableStateOf(false) }
     LaunchedEffect(scroll.maxValue) {
         if (!scrolled && scroll.maxValue > 0) {
-            scroll.scrollTo(scroll.maxValue)
+            val target = with(density) { worldSpots[current].top.toPx() } - scroll.viewportSize * 0.45f
+            scroll.scrollTo(target.toInt().coerceIn(0, scroll.maxValue))
             scrolled = true
         }
     }
     Column(Modifier.fillMaxSize().background(Sf.Night).windowInsetsPadding(WindowInsets.safeDrawing)) {
         TopBar("Sky map", onBack, titleColor = Color.White) {
             Pill {
-                repeat(4) { ShardIcon(filled = false) }
-                Text("0/4", fontWeight = FontWeight.Bold, color = Sf.Ink, fontSize = 14.sp)
+                repeat(4) { ShardIcon(filled = it < shards) }
+                Text("$shards/4", fontWeight = FontWeight.Bold, color = Sf.Ink, fontSize = 14.sp)
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
@@ -109,14 +115,15 @@ internal fun SkyMapScreen(
                 MapSpot(w, villageSpot, enabled = true, onClick = onVillage, title = "Sky Village", subtitle = "Watch the story again") {
                     VillageArt(Modifier.size(150.dp, 130.dp))
                 }
-                LevelCatalog.worlds.forEachIndexed { i, world ->
-                    val locked = i > 0
+                worlds.forEachIndexed { i, world ->
+                    val locked = !isWorldUnlocked(i, stars)
+                    val earned = world.levels.sumOf { stars[it.number] ?: 0 }
                     MapSpot(
-                        w, worldSpots[i], enabled = !locked, onClick = onForest,
+                        w, worldSpots[i], enabled = !locked, onClick = { onWorld(i) },
                         title = world.name,
-                        subtitle = if (locked) "Finish ${LevelCatalog.worlds[i - 1].name}" else "★ $forestStars of 30",
+                        subtitle = if (locked) "Finish ${worlds[i - 1].name}" else "★ $earned of 30",
                         locked = locked,
-                        hero = if (i == 0) hero else null,
+                        hero = if (i == current) hero else null,
                     ) {
                         IslandArt(world, locked, Modifier.size(150.dp, 105.dp))
                     }
