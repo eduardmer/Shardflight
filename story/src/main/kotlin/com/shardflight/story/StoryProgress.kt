@@ -22,10 +22,14 @@ class StoryProgress(private val store: KeyValueStore) {
         levels.mapIndexed { i, level -> level.number to values[i] }.toMap()
     }
 
-    /** Ids of the birds that have joined the flock: Pip, then one friend per finished world after the forest. */
+    /**
+     * Ids of the birds that have joined the flock: Pip, then one friend per finished world after the forest.
+     * Debug builds open the whole flock so every bird can be tested straight away.
+     */
     val friends: Flow<Set<String>> = stars.map { s ->
         buildSet {
             add("pip")
+            if (BuildConfig.DEBUG) addAll(listOf("bubbles", "cherry", "midnight"))
             if ((s[20] ?: 0) > 0) add("bubbles")
             if ((s[30] ?: 0) > 0) add("cherry")
             if ((s[40] ?: 0) > 0) add("midnight")
