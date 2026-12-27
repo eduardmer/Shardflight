@@ -36,6 +36,9 @@ class StoryProgress(private val store: KeyValueStore) {
         }
     }
 
+    /** True once all four Star Shards are home and the Sky Lantern shines again. */
+    val lanternLit: Flow<Boolean> = stars.map { s -> worlds.all { (s[it.levels.last().number] ?: 0) > 0 } }
+
     suspend fun markIntroSeen() = store.setBool("story.seenIntro", true)
     suspend fun markWorldSeen(id: String) = store.setBool(seenKey(id), true)
 

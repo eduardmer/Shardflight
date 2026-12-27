@@ -172,7 +172,7 @@ fun Overlay(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> U
 }
 
 @Composable
-fun StarIcon(filled: Boolean, modifier: Modifier = Modifier, width: Dp = 22.dp) {
+fun StarIcon(filled: Boolean, modifier: Modifier = Modifier, width: Dp = 22.dp, empty: Color = Color(0xFFD9CDB5)) {
     Canvas(modifier.size(width)) {
         val r = size.minDimension / 2f
         val path = Path()
@@ -184,7 +184,7 @@ fun StarIcon(filled: Boolean, modifier: Modifier = Modifier, width: Dp = 22.dp) 
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         path.close()
-        drawPath(path, if (filled) Sf.Gold else Color(0xFFD9CDB5))
+        drawPath(path, if (filled) Sf.Gold else empty)
     }
 }
 

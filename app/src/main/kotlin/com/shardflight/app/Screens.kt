@@ -55,35 +55,43 @@ import com.shardflight.designsystem.CoinIcon
 import com.shardflight.designsystem.Overlay
 import com.shardflight.designsystem.Panel
 import com.shardflight.designsystem.PauseButton
-import com.shardflight.designsystem.Pill
 import com.shardflight.designsystem.RoundButton
 import com.shardflight.designsystem.Sf
 import com.shardflight.designsystem.ToggleRow
 import com.shardflight.designsystem.TopBar
 import com.shardflight.engine.RunResult
+import com.shardflight.story.LightStatusIcons
+import com.shardflight.story.NightBackdrop
+import com.shardflight.story.SkyVillage
 import com.shardflight.engine.compose.GameFeedback
 import kotlinx.coroutines.launch
 
+private val DarkCard = Color(0x26FFFFFF)
+private val SoftText = Color(0xFFDCD8F2)
 private val skyBrush = Brush.verticalGradient(0f to Sf.Sky, 0.85f to Sf.Cloud)
 
 @Composable
 fun HomeScreen(
     coins: Int,
     bird: BirdStyle,
+    lanternLit: Boolean,
     onStory: () -> Unit,
     onEndless: () -> Unit,
     onFlock: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(skyBrush)) {
-        Cloud(Modifier.offset(x = (-20).dp, y = 260.dp), 110)
-        Cloud(Modifier.align(Alignment.TopEnd).offset(x = (-10).dp, y = 190.dp), 80)
-        Cloud(Modifier.align(Alignment.BottomEnd).offset(x = 30.dp, y = (-260).dp), 130)
+    LightStatusIcons()
+    Box(Modifier.fillMaxSize()) {
+        NightBackdrop(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Pill {
+                Row(
+                    Modifier.background(DarkCard, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     CoinIcon()
-                    Text("$coins", fontWeight = FontWeight.ExtraBold, color = Sf.Ink)
+                    Text("$coins", fontWeight = FontWeight.ExtraBold, color = Sf.Sun)
                 }
                 Spacer(Modifier.weight(1f))
                 RoundButton(onSettings, "Settings") { Icon(Icons.Filled.Settings, contentDescription = null, tint = Sf.Ink) }
@@ -103,24 +111,20 @@ fun HomeScreen(
                 "A little adventure above the clouds",
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 textAlign = TextAlign.Center,
-                color = Color(0xFF5C6F86),
+                color = SoftText,
                 fontWeight = FontWeight.SemiBold,
             )
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                BirdImage(bird, 170.dp, bob = true)
+                SkyVillage(lanternLit, Modifier.fillMaxSize())
+                BirdImage(bird, 150.dp, Modifier.align(Alignment.TopCenter).padding(top = 12.dp), bob = true, glow = true)
             }
             Column(Modifier.padding(horizontal = 26.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BigButton("Story", onStory)
                 BigButton("Endless", onEndless, color = Sf.Aqua, contentColor = Sf.AquaInk)
-                BigButton("My flock", onFlock, color = Sf.Cream, contentColor = Sf.Ink)
+                BigButton("My flock", onFlock, color = Color(0xFF454070), contentColor = Color.White)
             }
         }
     }
-}
-
-@Composable
-private fun Cloud(modifier: Modifier, width: Int) {
-    Box(modifier.size(width.dp, (width * 0.3f).dp).clip(RoundedCornerShape(40.dp)).background(Color(0xD9FFFFFF)))
 }
 
 @Composable
@@ -228,8 +232,10 @@ fun EndlessPlayScreen(mode: EndlessMode, data: AppData, feedback: GameFeedback, 
 
 @Composable
 fun FlockScreen(selected: Int, friends: Set<String>, onSelect: (Int) -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(skyBrush).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        TopBar("My flock", onBack)
+    LightStatusIcons()
+    NightBackdrop(Modifier.fillMaxSize())
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        TopBar("My flock", onBack, titleColor = Color.White)
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -244,17 +250,17 @@ fun FlockScreen(selected: Int, friends: Set<String>, onSelect: (Int) -> Unit, on
                             Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(Color(0xCCFFFFFF))
+                                .background(DarkCard)
                                 .border(3.dp, if (isSelected) Sf.Sun else Color.Transparent, RoundedCornerShape(22.dp))
                                 .clickable(enabled = open, role = Role.Button) { onSelect(index) }
                                 .padding(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            BirdImage(b, 96.dp, locked = !open)
-                            Text(if (open) b.name else "Locked", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Sf.Ink)
+                            BirdImage(b, 96.dp, locked = !open, glow = open)
+                            Text(if (open) b.name else "Locked", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White)
                             Text(
                                 if (!open) b.unlockHint else if (isSelected) "Flying with you" else "Tap to fly with",
-                                fontSize = 12.sp, color = Sf.InkSoft, textAlign = TextAlign.Center,
+                                fontSize = 12.sp, color = if (isSelected) Sf.Sun else SoftText, textAlign = TextAlign.Center,
                             )
                         }
                     }

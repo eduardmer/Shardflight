@@ -4,10 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,18 +38,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -56,18 +57,16 @@ import com.shardflight.designsystem.BigButton
 import com.shardflight.designsystem.BirdImage
 import com.shardflight.designsystem.BirdStyle
 import com.shardflight.designsystem.Overlay
-import com.shardflight.designsystem.Panel
-import com.shardflight.designsystem.Pill
 import com.shardflight.designsystem.Sf
 import com.shardflight.designsystem.StarIcon
 import com.shardflight.designsystem.TopBar
+import com.shardflight.engine.World
+import com.shardflight.engine.compose.glow
 import com.shardflight.story.rules.LevelSpec
 import com.shardflight.story.rules.WorldSpec
 import kotlin.math.sin
 
 private val PathHeight = 1180.dp
-private val trees = listOf(7f to 1020.dp, 93f to 900.dp, 6f to 700.dp, 94f to 560.dp, 8f to 380.dp, 92f to 250.dp, 10f to 90.dp)
-
 private fun nodeTop(n: Int): Dp = (1100 - (n - 1) * 108).dp
 private fun nodeLeft(n: Int): Float = 50f + 26f * sin(n * 1.3f)
 
@@ -80,7 +79,7 @@ internal fun LevelPathScreen(
     onPlay: (LevelSpec) -> Unit,
 ) {
     val levels = world.levels
-    val theme = PathThemes[world.index]
+    val look = Looks[world.index]
     val current = levels.firstOrNull { isUnlocked(it.number, stars) && (stars[it.number] ?: 0) == 0 }?.number
         ?: levels.last().number
     fun indexOf(number: Int) = levels.indexOfFirst { it.number == number } + 1
@@ -97,29 +96,32 @@ internal fun LevelPathScreen(
     }
     val total = levels.sumOf { stars[it.number] ?: 0 }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.top, theme.bottom)))) {
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val k = size.width / World.WIDTH
+            withTransform({ scale(k, k, Offset.Zero) }) { worldSky(world.index, 3f, 0.12f, size.height / k) }
+            drawRect(look.top, alpha = 0.42f)
+        }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            TopBar(world.name, onBack, titleColor = theme.title) {
-                Pill {
-                    StarIcon(true, width = 16.dp)
-                    Text("$total/30", fontWeight = FontWeight.Bold, color = Sf.Ink, fontSize = 14.sp)
-                }
+            TopBar(world.name, onBack, titleColor = Color.White) {
+                CountPill("$total/30") { StarIcon(true, width = 16.dp) }
             }
             Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
                 BoxWithConstraints(Modifier.fillMaxWidth().height(PathHeight)) {
                     val w = maxWidth
                     Canvas(Modifier.fillMaxSize()) {
-                        val p = Path()
-                        for (n in 1..levels.size) {
-                            val x = size.width * nodeLeft(n) / 100f
-                            val y = nodeTop(n).toPx()
-                            if (n == 1) p.moveTo(x, y) else p.lineTo(x, y)
+                        val here = indexOf(current)
+                        fun route(from: Int, to: Int) = Path().apply {
+                            for (n in from..to) {
+                                val x = size.width * nodeLeft(n) / 100f
+                                val y = nodeTop(n).toPx()
+                                if (n == from) moveTo(x, y) else lineTo(x, y)
+                            }
                         }
-                        drawPath(p, Color.White, alpha = theme.trailAlpha, style = Stroke(22.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                        drawPath(p, theme.dots, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, pathEffect = dotted(2f, 10.dp.toPx())))
-                    }
-                    trees.forEachIndexed { i, (left, top) ->
-                        DecorArt(world.index, i, Modifier.offset(x = w * (left / 100f) - 40.dp, y = top - 48.dp).size(80.dp, 96.dp))
+                        if (here < levels.size) {
+                            drawPath(route(here, levels.size), look.lip, 0.5f, round(2.dp.toPx(), dotted(2.dp.toPx(), 9.dp.toPx())))
+                        }
+                        if (here > 1) drawPath(route(1, here), Light.Gold, style = round(3.dp.toPx()))
                     }
                     levels.forEachIndexed { index, level ->
                         val n = index + 1
@@ -129,9 +131,11 @@ internal fun LevelPathScreen(
                             unlocked = isUnlocked(level.number, stars),
                             isCurrent = level.number == current,
                             boss = n == levels.size,
-                            ring = theme.ring,
+                            light = look.lip,
                             hero = hero,
-                            modifier = Modifier.offset(x = w * (nodeLeft(n) / 100f) - 60.dp, y = nodeTop(n) - 36.dp),
+                            center = w * (nodeLeft(n) / 100f),
+                            screen = w,
+                            top = nodeTop(n),
                             onClick = { selected = level },
                         )
                     }
@@ -144,6 +148,15 @@ internal fun LevelPathScreen(
     }
 }
 
+private val Diamond = GenericShape { size, _ ->
+    moveTo(size.width / 2f, 0f)
+    lineTo(size.width, size.height / 2f)
+    lineTo(size.width / 2f, size.height)
+    lineTo(0f, size.height / 2f)
+    close()
+}
+
+/** A level's light on the path with its name beside it, on whichever side has more room. */
 @Composable
 private fun LevelNode(
     level: LevelSpec,
@@ -151,120 +164,119 @@ private fun LevelNode(
     unlocked: Boolean,
     isCurrent: Boolean,
     boss: Boolean,
-    ring: Color,
+    light: Color,
     hero: BirdStyle,
-    modifier: Modifier,
+    center: Dp,
+    screen: Dp,
+    top: Dp,
     onClick: () -> Unit,
 ) {
-    val circle = if (boss) 84.dp else 64.dp
-    val fill = when {
-        !unlocked -> Color(0xFFEEF1EC)
-        isCurrent -> Sf.Sun
-        else -> Color.White
-    }
+    val width = if (boss) 66.dp else if (isCurrent) 62.dp else 52.dp
+    val height = if (boss) 78.dp else width
+    val shape = if (boss) Diamond else CircleShape
+    val onRight = center < screen / 2
+    val rowWidth = (if (onRight) screen - center else center) + width / 2 - 8.dp
     val edge = when {
-        !unlocked -> Color(0xFFD5DCD2)
-        isCurrent -> Sf.Gold
-        else -> ring
+        isCurrent -> Color(0xFFFFF3C0)
+        unlocked -> light
+        else -> Color(0xFF8F8BB5)
     }
-    Column(
-        modifier
-            .width(120.dp)
-            .clickable(enabled = unlocked, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Level ${level.number}, ${level.name}" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val badge = @Composable {
         Box(contentAlignment = Alignment.Center) {
+            if (unlocked) {
+                Canvas(Modifier.size(width)) { glow(size.width / 2f, size.height / 2f, size.width, (if (isCurrent) Light.Gold else light).copy(alpha = 0.35f)) }
+            }
             Box(
-                Modifier
-                    .size(circle)
-                    .shadow(4.dp, CircleShape)
-                    .background(fill, CircleShape)
-                    .border(4.dp, edge, CircleShape),
+                Modifier.size(width, height).background(if (isCurrent) Light.Gold else Color(0xFF1E1A3A), shape).border(3.dp, edge, shape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (unlocked) {
-                    Text("${level.number}", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Sf.Ink)
+                    Text("${level.number}", fontSize = if (isCurrent) 24.sp else 20.sp, fontWeight = FontWeight.Bold, color = if (isCurrent) Sf.SunInk else Color.White)
                 } else {
-                    Icon(Icons.Filled.Lock, contentDescription = null, tint = Color(0xFF9AA4B1))
+                    Icon(Icons.Filled.Lock, contentDescription = null, tint = Light.Dim)
                 }
             }
-            if (isCurrent) BirdImage(hero, 52.dp, Modifier.align(Alignment.TopCenter).offset(y = (-50).dp), bob = true)
+            if (isCurrent) BirdImage(hero, 64.dp, Modifier.align(Alignment.TopCenter).offset(y = (-52).dp), bob = true, glow = true)
         }
-        Text(
-            level.name,
-            modifier = Modifier
-                .padding(top = 6.dp)
-                .background(Color(0xDDFFFFFF), RoundedCornerShape(10.dp))
-                .padding(horizontal = 8.dp, vertical = 1.dp),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Sf.Ink,
-        )
-        if (unlocked) {
-            Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                repeat(3) { StarIcon(it < earned, width = 14.dp) }
+    }
+    val label = @Composable {
+        Column(horizontalAlignment = if (onRight) Alignment.Start else Alignment.End) {
+            Text(
+                level.name,
+                style = TextStyle(shadow = Shadow(Color(0xFF0B0A24), blurRadius = 14f)),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (unlocked) Color.White else Light.CardText,
+                textAlign = if (onRight) TextAlign.Start else TextAlign.End,
+            )
+            if (unlocked) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(3) { StarIcon(it < earned, width = 14.dp, empty = EmptyStar) }
+                }
             }
         }
     }
+    Row(
+        Modifier
+            .offset(x = if (onRight) center - width / 2 else 8.dp, y = top - height / 2)
+            .width(rowWidth)
+            .height(height)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = unlocked,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = "Level ${level.number}, ${level.name}" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp, if (onRight) Alignment.Start else Alignment.End),
+    ) {
+        if (onRight) {
+            badge()
+            label()
+        } else {
+            label()
+            badge()
+        }
+    }
 }
+
+private val EmptyStar = Color(0xFF6C688F)
 
 @Composable
 private fun LevelIntro(worldName: String, level: LevelSpec, earned: Int, onPlay: () -> Unit, onClose: () -> Unit) {
     Overlay {
-        Panel {
-            Text("$worldName · Level ${level.number}", color = Sf.InkSoft, fontWeight = FontWeight.ExtraBold)
-            Text(level.name, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Sf.Ink)
-            if (level.note.isNotEmpty()) Text(level.note, color = Sf.InkSoft, fontSize = 14.sp, textAlign = TextAlign.Center)
+        StoryCard(color = Color(0xFF282349)) {
+            Text(level.name, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Light.Gold, textAlign = TextAlign.Center)
+            Text("$worldName, level ${level.number}", color = Color.White, fontWeight = FontWeight.SemiBold)
+            if (level.note.isNotEmpty()) Text(level.note, color = Light.CardText, fontSize = 14.sp, textAlign = TextAlign.Center)
             val goals = listOf("Finish the level", "Collect ${level.starTarget} Sky Stars", level.challengeText)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 goals.forEachIndexed { i, goal ->
                     Row(
-                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().background(Color(0x1AFFFFFF), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        StarIcon(i < earned)
-                        Text(goal, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Sf.Ink)
+                        StarIcon(i < earned, empty = EmptyStar)
+                        Text(goal, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
                     }
                 }
             }
             BigButton("Play", onPlay)
-            BigButton("Not now", onClose, color = Sf.Cream, contentColor = Sf.Ink)
+            BigButton("Not now", onClose, color = Color(0xFF454070), contentColor = Color.White)
         }
     }
 }
 
-private data class PathTheme(
-    val top: Color,
-    val bottom: Color,
-    val ring: Color,
-    val dots: Color,
-    val title: Color,
-    val trailAlpha: Float,
-)
-
-private val PathThemes = listOf(
-    PathTheme(Color(0xFFBFE9B6), Color(0xFFEFFAE8), Sf.Leaf, Sf.Wood, Sf.Ink, 0.75f),
-    PathTheme(Color(0xFF8FDDE3), Color(0xFFE3F8F5), Sf.Aqua, Sf.Wood, Sf.Ink, 0.75f),
-    PathTheme(Color(0xFFFFD6E6), Color(0xFFFFF1DC), Sf.Pink, Sf.Wood, Sf.Ink, 0.75f),
-    PathTheme(Color(0xFF2B2766), Color(0xFF5A4AA6), Sf.Lavender, Sf.Sun, Color.White, 0.25f),
-)
-
-/** Scenery beside the level path: trees, coral, lollipops or planets. */
+/** The dark card with a gold title that the endless modes use, for story text and level goals. */
 @Composable
-private fun DecorArt(world: Int, i: Int, modifier: Modifier) {
-    Canvas(modifier) {
-        val k = size.width / 80f * (if (i % 2 == 1) 0.8f else 1f)
-        val cx = size.width / 2f
-        when (world) {
-            1 -> {
-                coralTree(cx, size.height * 0.92f, k * 1.2f, if (i % 2 == 1) Sf.Pink else Color(0xFFFF9E8A))
-                bubble(cx + 22f * k, size.height * 0.18f, 6f * k)
-            }
-            2 -> lolly(cx, size.height * 0.3f, k * 1.2f, listOf(Sf.Lavender, Sf.Sun, Sf.Aqua)[i % 3])
-            3 -> planet(cx, size.height * 0.45f, 16f * k, listOf(Sf.Sun, Sf.Aqua, Sf.Pink)[i % 3], ring = i % 2 == 0)
-            else -> tree(cx, size.height * 0.4f, k * 0.9f)
-        }
-    }
+internal fun StoryCard(modifier: Modifier = Modifier, color: Color = Light.Card, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().background(color, RoundedCornerShape(24.dp)).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
 }

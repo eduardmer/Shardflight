@@ -27,6 +27,7 @@ fun ShardflightApp(data: AppData) {
     val birdIndex by data.bird.collectAsState(initial = 0)
     val story = remember(data) { StoryProgress(data.store) }
     val friends by story.friends.collectAsState(initial = setOf(Birds.Pip.id))
+    val lanternLit by story.lanternLit.collectAsState(initial = false)
     val bird = Birds.flock.getOrElse(birdIndex) { Birds.Pip }.takeIf { it.id in friends } ?: Birds.Pip
     val feedback = rememberDeviceFeedback(sound, vibration)
     val scope = rememberCoroutineScope()
@@ -39,6 +40,7 @@ fun ShardflightApp(data: AppData) {
         Screen.Home -> HomeScreen(
             coins = coins,
             bird = bird,
+            lanternLit = lanternLit,
             onStory = { screen = Screen.Story },
             onEndless = { screen = Screen.EndlessPick },
             onFlock = { screen = Screen.Flock },

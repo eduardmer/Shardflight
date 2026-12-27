@@ -1,10 +1,13 @@
 package com.shardflight.story
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,8 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.shardflight.designsystem.BirdStyle
-import com.shardflight.designsystem.Sf
 import com.shardflight.engine.compose.GameFeedback
 import com.shardflight.progress.KeyValueStore
 import com.shardflight.story.rules.LevelCatalog
@@ -45,6 +49,7 @@ fun StoryFlow(
     val seenWorlds by progress.seenWorlds.collectAsState(initial = emptySet())
     val stars by progress.stars.collectAsState(initial = emptyMap())
     val scope = rememberCoroutineScope()
+    LightStatusIcons()
     var screen by remember { mutableStateOf<StoryScreen?>(null) }
 
     LaunchedEffect(seenIntro) {
@@ -66,7 +71,7 @@ fun StoryFlow(
         }
     }
 
-    Box(modifier.fillMaxSize().background(Sf.Sky)) {
+    Box(modifier.fillMaxSize().background(Light.Night)) {
         when (val s = screen) {
             null -> Unit
             is StoryScreen.Scenes -> SceneScreen(s.slides, hero) {
@@ -130,4 +135,18 @@ private fun openWorld(world: Int, seen: Set<String>): StoryScreen {
     val spec = LevelCatalog.worlds[world]
     val levels = StoryScreen.Levels(world)
     return if (spec.id in seen) levels else StoryScreen.Scenes(Slides.worldIntro(world), levels, marks = spec.id)
+}
+
+/** Turns the clock and battery icons white for as long as a dark screen is open. */
+@Composable
+fun LightStatusIcons() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = false
+        onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
+    }
 }

@@ -1,180 +1,188 @@
 package com.shardflight.story
 
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.shardflight.designsystem.BirdStyle
 import com.shardflight.designsystem.Birds
-import com.shardflight.designsystem.Sf
+import com.shardflight.designsystem.birdWidthFor
+import com.shardflight.designsystem.drawBird
+import com.shardflight.engine.compose.StarField
 import com.shardflight.engine.compose.glow
-import com.shardflight.engine.compose.quadFrom
 import com.shardflight.engine.compose.roundBox
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/* Story scenes for Bubble Ocean, Candy Kingdom and Star Galaxy, and the world endings. 360 x 400 grid. */
+/* Every story scene, on a 360 x 760 grid. The story card covers what is below y = 400. */
 
-private val Peppermint = Color(0xFFFF6F91)
+private val Stars = StarField(70, 11).stars
 
-/** The rounded island ground most scenes stand on. */
-private fun DrawScope.sceneGround(side: Color, top: Color, sideAlpha: Float = 1f) {
-    val p = Path().apply {
-        moveTo(10f, 330f)
-        quadFrom(10f, 330f, 180f, 284f, 350f, 330f)
-        quadFrom(350f, 330f, 320f, 400f, 180f, 418f)
-        quadFrom(180f, 418f, 40f, 390f, 10f, 330f)
-        close()
-    }
-    drawPath(p, side, alpha = sideAlpha)
-    drawOval(top, Offset(10f, 300f), Size(340f, 60f))
-}
-
-internal fun DrawScope.bubble(x: Float, y: Float, r: Float) {
-    drawCircle(Color.White, r, Offset(x, y), alpha = 0.18f)
-    drawCircle(Color.White, r, Offset(x, y), alpha = 0.9f, style = Stroke(3f))
-    drawArc(
-        Color.White, 200f, 60f, false, Offset(x - r * 0.65f, y - r * 0.65f), Size(r * 1.3f, r * 1.3f),
-        style = Stroke(3f, cap = StrokeCap.Round),
-    )
-}
-
-internal fun DrawScope.coralTree(x: Float, y: Float, k: Float, color: Color) {
-    withTransform({ translate(x, y); scale(k, k, Offset.Zero) }) {
-        val stroke = Stroke(9f, cap = StrokeCap.Round)
-        val p = Path().apply {
-            moveTo(0f, 0f); lineTo(0f, -46f)
-            moveTo(0f, -24f); lineTo(-18f, -42f); lineTo(-18f, -56f)
-            moveTo(0f, -30f); lineTo(16f, -50f); lineTo(22f, -62f)
-        }
-        drawPath(p, color, style = stroke)
-    }
-}
-
-internal fun DrawScope.lolly(x: Float, y: Float, k: Float, color: Color) {
-    withTransform({ translate(x, y); scale(k, k, Offset.Zero) }) {
-        roundBox(-3f, 0f, 6f, 46f, 3f, Color.White)
-        drawCircle(color, 20f, Offset.Zero)
-        drawCircle(Color.White, 12f, Offset.Zero, style = Stroke(4f))
-        drawCircle(Color.White, 5f, Offset.Zero, style = Stroke(3f))
-    }
-}
-
-private fun DrawScope.candyBar(x: Float, y: Float, w: Float, h: Float) {
-    val shape = Path().apply { addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(minOf(w, h) / 2f))) }
-    clipPath(shape) {
-        drawRect(Color.White, Offset(x, y), Size(w, h))
-        var k = -((h + w) / 16f).toInt() - 2
-        while (k * 16f < w + h + 32f) {
-            val s = x + k * 16f
-            val band = Path().apply { moveTo(s, y); lineTo(s + 8f, y); lineTo(s + 8f - h, y + h); lineTo(s - h, y + h); close() }
-            drawPath(band, Peppermint)
-            k++
-        }
-    }
-}
-
-internal fun DrawScope.planet(x: Float, y: Float, r: Float, color: Color, ring: Boolean) {
-    drawCircle(color, r, Offset(x, y))
-    if (ring) drawOval(Color.White, Offset(x - r * 1.7f, y - r * 0.45f), Size(r * 3.4f, r * 0.9f), alpha = 0.8f, style = Stroke(3f))
-    drawCircle(Color.White, r * 0.22f, Offset(x - r * 0.35f, y - r * 0.3f), alpha = 0.35f)
-}
-
-private fun DrawScope.tinyStar(x: Float, y: Float, k: Float) {
-    val p = Path()
-    for (i in 0 until 10) {
-        val a = -Math.PI / 2 + i * Math.PI / 5
-        val r = (if (i % 2 == 1) 2.2f else 5f) * k
-        val px = x + cos(a).toFloat() * r
-        val py = y + sin(a).toFloat() * r
-        if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
-    }
-    p.close()
-    drawPath(p, Color.White)
-}
-
-private fun DrawScope.bigShard(x: Float, y: Float, half: Float, glowRadius: Float) {
-    glow(x, y, glowRadius, Art.Lamp)
-    val p = Path().apply { moveTo(x, y - half); lineTo(x + half * 0.64f, y); lineTo(x, y + half); lineTo(x - half * 0.64f, y); close() }
-    drawPath(p, Art.Shard)
-    drawPath(p, Art.ShardEdge, style = Stroke(half / 12f))
-    val shine = Path().apply { moveTo(x, y - half); lineTo(x + half * 0.24f, y); lineTo(x, y + half * 0.36f); close() }
-    drawPath(shine, Color(0xFFFFF6CF), alpha = 0.8f)
-}
-
-internal fun DrawScope.oceanScene(hero: BirdStyle) {
-    sky(Color(0xFF5FC9D6), Color(0xFFD6F6F2))
-    for ((x0, w) in listOf(60f to 40f, 210f to 30f)) {
-        val ray = Path().apply { moveTo(x0, 0f); lineTo(x0 + w, 0f); lineTo(x0 + w - 2f * w - 40f, 400f); lineTo(x0 - 80f, 400f); close() }
-        drawPath(ray, Color.White, alpha = 0.12f)
-    }
-    bubble(40f, 90f, 8f)
-    bubble(320f, 60f, 10f)
-    bubble(300f, 180f, 6f)
-    sceneGround(Color(0xFF4BB3AE), Color(0xFFF3DFB0))
-    coralTree(60f, 320f, 1f, Color(0xFFFF9E8A))
-    coralTree(300f, 322f, 0.85f, Sf.Pink)
-    birdAt(196f, 176f, 70f, Birds.Bubbles)
-    bubble(231f, 212f, 54f)
-    birdAt(60f, 200f, 80f, hero)
-}
-
-internal fun DrawScope.candyScene(hero: BirdStyle) {
-    sky(Color(0xFFFFC4DC), Color(0xFFFFF0D9))
-    drawCircle(Color.White, 22f, Offset(70f, 70f), alpha = 0.95f)
-    drawCircle(Color.White, 28f, Offset(96f, 62f), alpha = 0.95f)
-    drawCircle(Color.White, 20f, Offset(124f, 72f), alpha = 0.95f)
-    sceneGround(Color(0xFFE58BB0), Color(0xFF9BE0C9))
-    lolly(40f, 262f, 1f, Sf.Lavender)
-    lolly(320f, 266f, 0.9f, Sf.Sun)
-    candyBar(200f, 190f, 14f, 130f)
-    candyBar(250f, 190f, 14f, 130f)
-    candyBar(186f, 232f, 92f, 12f)
-    birdAt(204f, 256f, 56f, Birds.Cherry)
-    birdAt(66f, 226f, 84f, hero)
-}
-
-internal fun DrawScope.galaxyScene(hero: BirdStyle) {
-    sky(Color(0xFF1D1B4A), Color(0xFF6A56B8))
-    starsField(60, 3)
-    drawCircle(Sf.Pink, 70f, Offset(270f, 100f), alpha = 0.18f)
-    drawCircle(Sf.Aqua, 60f, Offset(80f, 160f), alpha = 0.15f)
-    planet(300f, 80f, 22f, Sf.Sun, ring = true)
-    planet(50f, 70f, 12f, Sf.Aqua, ring = false)
-    sceneGround(Color(0xFF6E62B8), Sf.Lavender)
-    bigShard(250f, 150f, 22f, 38f)
-    birdAt(170f, 226f, 90f, Birds.Midnight)
-    tinyStar(205f, 262f, 1f)
-    tinyStar(224f, 248f, 0.7f)
-    birdAt(60f, 236f, 80f, hero)
-}
-
-private val DoneColors = listOf(
-    Triple(Color(0xFFBFE9B6), Color(0xFFEFFAE8), Sf.Leaf),
-    Triple(Color(0xFF8FDDE3), Color(0xFFE3F8F5), Sf.Aqua),
-    Triple(Color(0xFFFFD1E3), Color(0xFFFFF0D9), Sf.Pink),
-    Triple(Color(0xFF2B2766), Color(0xFF6A56B8), Sf.Lavender),
+private fun DrawScope.bird(style: BirdStyle, x: Float, y: Float, k: Float, t: Float, flap: Boolean = true, degrees: Float = 0f) = drawBird(
+    Offset(x, y), birdWidthFor(14f * k), style,
+    wing = if (flap) 0.1f + 0.75f * sin(t * 8f + x) else 0.75f,
+    rotationDegrees = degrees,
+    time = t,
 )
-private val DoneFriends = listOf(Birds.Chick, Birds.Bubbles, Birds.Cherry, Birds.Midnight)
 
-/** A world's ending: its Star Shard shines and the rescued friend stands with Pip. */
-internal fun DrawScope.worldDoneScene(world: Int, hero: BirdStyle) {
-    val (top, bottom, ground) = DoneColors[world]
-    sky(top, bottom)
-    if (world == 3) starsField(50, 9)
-    for (i in 0 until 8) {
-        val a = i * 0.785f
-        drawLine(Art.Lamp, Offset(180f, 150f), Offset(180f + cos(a) * 220f, 150f + sin(a) * 220f), strokeWidth = 10f, alpha = 0.25f)
+private fun DrawScope.night(top: Color, bottom: Color, t: Float, starAlpha: Float = 1f) {
+    drawRect(Brush.verticalGradient(listOf(top, bottom), startY = 0f, endY = 600f), Offset(0f, -100f), Size(360f, 1000f))
+    Stars.forEachIndexed { i, (x, y, d) ->
+        drawCircle(Color.White, d * 0.8f + 0.2f, Offset(x, y), alpha = (0.35f + 0.5f * abs(sin(t + i))) * starAlpha)
     }
-    bigShard(180f, 150f, 50f, 80f)
-    sceneGround(Sf.Bark, ground, sideAlpha = 0.9f)
-    birdAt(90f, 236f, 86f, hero)
-    birdAt(196f, 250f, 70f, DoneFriends[world])
 }
+
+/** The Lantern breaks and its four shards fly off. */
+internal fun DrawScope.lanternScene(hero: BirdStyle, t: Float) {
+    night(Color(0xFF070620), Color(0xFF3A2F78), t)
+    whirlwind(214f, 136f, 0.95f, t)
+    listOf(Offset(52f, 172f), Offset(104f, 92f), Offset(252f, 232f), Offset(326f, 176f)).forEachIndexed { i, p ->
+        trace(Light.Gold, 1.5f, 180f, 270f, p.x, p.y, alpha = 0.35f, dash = dotted(2f, 8f))
+        shard(p.x, p.y + sin(t * 1.6f + i) * 5f, 15f)
+    }
+    isle(180f, 372f, 2f, Light.Gold, IsleKind.Village, lit = true, t = t)
+    bird(hero, 122f, 330f, 0.95f, t, flap = false)
+    bird(if (hero == Birds.Bubbles) Birds.Pip else Birds.Bubbles, 232f, 334f, 0.85f, t, flap = false)
+}
+
+/** The Sky Keeper hands over the map and Pip sets off towards the four dark worlds. */
+internal fun DrawScope.dawnScene(hero: BirdStyle, t: Float) {
+    night(Color(0xFF141238), Color(0xFFC4714F), t, starAlpha = 0.5f)
+    glow(300f, 420f, 260f, Color(0x80FFB45A))
+    val far = listOf(Offset(196f, 208f), Offset(300f, 172f), Offset(206f, 124f), Offset(118f, 74f))
+    trace(Light.Gold, 2f, 246f, 256f, far[0].x, far[0].y, far[1].x, far[1].y, far[2].x, far[2].y, far[3].x, far[3].y, alpha = 0.7f, dash = dotted(2f, 8f))
+    listOf(IsleKind.Forest, IsleKind.Ocean, IsleKind.Candy, IsleKind.Galaxy).forEachIndexed { i, kind ->
+        isle(far[i].x, far[i].y, 0.42f - i * 0.05f, Light.Gold, kind, lit = false)
+    }
+    isle(96f, 372f, 1.7f, Light.Gold, IsleKind.Bare, lit = true)
+    lantern(48f, 262f, 1.2f, t, cracked = true)
+    bird(Birds.Keeper, 116f, 312f, 2.4f, t, flap = false)
+    placed(150f, 330f, degrees = -8f) {
+        roundBox(0f, 0f, 58f, 40f, 4f, Color(0xFF3B2F52))
+        trace(Color(0xFFFFE7A0), 1.8f, 0f, 0f, 58f, 0f, 58f, 40f, 0f, 40f, 0f, 0f)
+        trace(Light.Gold, 2f, 8f, 31f, 18f, 18f, 30f, 24f, 42f, 11f, dash = dotted(2f, 5f))
+        trace(Light.Red, 2.4f, 44f, 6f, 51f, 13f)
+        trace(Light.Red, 2.4f, 51f, 6f, 44f, 13f)
+    }
+    bird(hero, 276f, 280f + sin(t * 2.2f) * 5f, 2f, t, degrees = -12f)
+}
+
+/** Tangled branches, with a lost chick on top of them. */
+internal fun DrawScope.forestScene(hero: BirdStyle, t: Float) {
+    worldSky(0, t * 0.4f, 0.35f, 760f)
+    worldWall(0, -14f, -60f, 200f, moves = false, floor = 800f)
+    worldWall(0, 304f, 96f, 262f, moves = false, floor = 800f)
+    val look = Looks[0]
+    for (b in listOf(floatArrayOf(36f, 366f, 306f, 252f), floatArrayOf(60f, 236f, 290f, 372f), floatArrayOf(150f, 394f, 340f, 296f))) {
+        trace(look.rim, 16f, *b)
+        trace(look.body, 12f, *b)
+        trace(look.lip, 2.5f, b[0], b[1] - 7f, b[2], b[3] - 7f, alpha = 0.8f)
+    }
+    bird(Birds.Chick, 246f, 254f, 1.4f, t, flap = false)
+    bird(hero, 124f, 152f + sin(t * 2.2f) * 5f, 2.2f, t, degrees = 4f)
+}
+
+/** Bubbles is stuck inside a giant bubble, out past the coral. */
+internal fun DrawScope.oceanScene(hero: BirdStyle, t: Float) {
+    val bob = sin(t * 2.2f) * 5f
+    worldSky(1, t * 0.4f, 0.35f, 760f)
+    worldWall(1, -20f, -60f, 296f, moves = false, floor = 800f)
+    worldWall(1, 312f, -60f, 236f, moves = false, floor = 800f)
+    for (i in 0 until 7) {
+        drawCircle(Color(0xFFD4FFFA), 3f + i % 3 * 2f, Offset(120f + i * 13f, wrap(420f - i * 61f - t * 24f, 460f)), alpha = 0.6f, style = Stroke(1.6f))
+    }
+    bird(Birds.Bubbles, 232f, 186f + bob, 1.9f, t, flap = false)
+    giantBubble(230f, 182f + bob, 74f)
+    bird(hero, 104f, 318f - bob, 2f, t, degrees = -14f)
+}
+
+private fun DrawScope.giantBubble(x: Float, y: Float, r: Float) {
+    glow(x, y, r * 1.8f, Color(0x4D8FF2E6))
+    drawCircle(Color(0xFF8FF2E6), r, Offset(x, y), alpha = 0.1f)
+    drawCircle(Color(0xFFD4FFFA), r, Offset(x, y), alpha = 0.9f, style = Stroke(2.5f))
+    val q = r * 0.8f
+    drawArc(Color.White, 205f, 52f, false, Offset(x - q, y - q), Size(q * 2f, q * 2f), style = round(5f))
+}
+
+/** Cherry waits behind the candy gate. */
+internal fun DrawScope.candyScene(hero: BirdStyle, t: Float) {
+    val bob = sin(t * 2.2f) * 5f
+    worldSky(2, t * 0.4f, 0.35f, 760f)
+    for (x in listOf(186f, 300f)) {
+        placed(x, 0f, 0.66f) { worldWall(2, 0f, -500f, 190f, moves = false, floor = 1300f) }
+    }
+    bird(Birds.Cherry, 268f, 254f + bob, 1.8f, t, flap = false)
+    for (y in listOf(176f, 330f)) {
+        trace(Looks[2].rim, 17f, 194f, y, 336f, y)
+        trace(Color(0xFF7A2050), 12f, 194f, y, 336f, y)
+        for (i in 0 until 6) drawCircle(Looks[2].lip, 4.5f, Offset(202f + i * 25f, y), alpha = 0.8f)
+    }
+    bird(hero, 98f, 262f - bob, 2.2f, t)
+}
+
+/** The last shard floats among the planets, and Midnight knows the way. */
+internal fun DrawScope.galaxyScene(hero: BirdStyle, t: Float) {
+    val bob = sin(t * 2.2f) * 5f
+    worldSky(3, t * 0.4f, 0.35f, 760f)
+    worldWall(3, -16f, -60f, 356f, moves = false, floor = 800f)
+    worldWall(3, 314f, -60f, 306f, moves = false, floor = 800f)
+    drawCircle(Light.Red, 46f, Offset(104f, 130f), alpha = 0.45f, style = Stroke(1.5f, pathEffect = dotted(2f, 7f)))
+    planet(104f + cos(t * 0.6f) * 46f, 130f + sin(t * 0.6f) * 46f, 15f)
+    shard(250f, 136f + bob, 30f)
+    bird(Birds.Midnight, 232f, 268f + bob, 2.3f, t, degrees = -3f)
+    bird(hero, 112f, 254f - bob, 2f, t, degrees = -7f)
+}
+
+private val DoneFriends = listOf(Birds.Chick, Birds.Bubbles, Birds.Cherry)
+private val DoneIsles = listOf(IsleKind.Forest, IsleKind.Ocean, IsleKind.Candy)
+
+/** A world's ending: light is back, its Star Shard shines and the rescued friend flies with Pip. */
+internal fun DrawScope.worldDoneScene(world: Int, hero: BirdStyle, t: Float) {
+    val bob = sin(t * 2.2f) * 5f
+    worldSky(world, t * 0.4f, 1f, 760f)
+    beams(180f, 158f, 330f, t * 0.1f, alpha = 0.35f)
+    shard(180f, 158f + bob * 0.6f, 50f)
+    isle(180f, 384f, 1.35f, Looks[world].lip, DoneIsles[world], lit = true)
+    if (world == 0) {
+        // The forest blooms again.
+        listOf(Offset(106f, 372f), Offset(150f, 362f), Offset(198f, 361f), Offset(254f, 374f)).forEachIndexed { i, p ->
+            for (k in 0 until 5) drawCircle(Color(0xFFFF9CC4), 3.4f, Offset(p.x + cos(k * 1.257f + i) * 4f, p.y + sin(k * 1.257f + i) * 4f))
+            drawCircle(Light.Gold, 2.4f, p)
+        }
+    }
+    bird(hero, 96f, 268f + bob, 2.1f, t, degrees = -6f)
+    bird(DoneFriends[world], 270f, 262f - bob, 1.9f, t, degrees = -6f)
+}
+
+/** The end of the story: the mended Lantern shines and the whole flock circles Sky Village. */
+internal fun DrawScope.homeScene(hero: BirdStyle, t: Float) {
+    night(Color(0xFF141040), Color(0xFF8A5F9E), t)
+    beams(180f, 262f, 420f, t * 0.08f, alpha = 0.32f)
+    val flock = listOf(hero) + Birds.flock.filter { it != hero }
+    fun place(i: Int): Pair<Float, Float> {
+        val a = t * 0.35f + i * 1.571f
+        return cos(a) to sin(a)
+    }
+    // Birds at the back of the circle pass behind the island.
+    fun fly(front: Boolean) = flock.forEachIndexed { i, b ->
+        val (c, s) = place(i)
+        if ((s > 0f) != front) return@forEachIndexed
+        // They fly left to right in front of the village and right to left behind it.
+        val x = 180f - c * 128f
+        val y = 218f + s * 92f
+        val k = 1.35f + s * 0.35f
+        placedFacing(x, y, left = !front) { bird(b, 0f, 0f, k, t) }
+    }
+    fly(front = false)
+    isle(180f, 372f, 1.9f, Light.Gold, IsleKind.Village, lit = true, t = t, cracked = false)
+    fly(front = true)
+}
+
+private fun DrawScope.placedFacing(x: Float, y: Float, left: Boolean, block: DrawScope.() -> Unit) = withTransform({
+    translate(x, y)
+    scale(if (left) -1f else 1f, 1f, Offset.Zero)
+}, block)

@@ -3,9 +3,11 @@ package com.shardflight.story
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,36 +33,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shardflight.designsystem.BirdImage
 import com.shardflight.designsystem.BirdStyle
-import com.shardflight.designsystem.Pill
-import com.shardflight.designsystem.Sf
+import com.shardflight.designsystem.StarIcon
 import com.shardflight.designsystem.TopBar
-import com.shardflight.engine.compose.glow
+import com.shardflight.engine.World
+import com.shardflight.engine.compose.StarField
 import com.shardflight.story.rules.LevelCatalog
-import com.shardflight.story.rules.WorldSpec
 
 private val MapHeight = 1150.dp
 
 private data class Spot(val leftPercent: Float, val top: Dp)
 
-private val worldSpots = listOf(Spot(26f, 790.dp), Spot(72f, 570.dp), Spot(28f, 345.dp), Spot(70f, 115.dp))
-private val villageSpot = Spot(50f, 930.dp)
+private val worldSpots = listOf(Spot(28f, 740.dp), Spot(70f, 520.dp), Spot(29f, 300.dp), Spot(70f, 70.dp))
+private val villageSpot = Spot(50f, 945.dp)
 
 @Composable
 internal fun SkyMapScreen(
@@ -84,37 +85,16 @@ internal fun SkyMapScreen(
             scrolled = true
         }
     }
-    Column(Modifier.fillMaxSize().background(Sf.Night).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(Modifier.fillMaxSize().background(Light.Night).windowInsetsPadding(WindowInsets.safeDrawing)) {
         TopBar("Sky map", onBack, titleColor = Color.White) {
-            Pill {
-                repeat(4) { ShardIcon(filled = it < shards) }
-                Text("$shards/4", fontWeight = FontWeight.Bold, color = Sf.Ink, fontSize = 14.sp)
-            }
+            CountPill("$shards/4") { repeat(4) { ShardIcon(filled = it < shards) } }
         }
         Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
-            BoxWithConstraints(
-                Modifier
-                    .fillMaxWidth()
-                    .height(MapHeight)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Sf.Night, 0.16f to Color(0xFF5D52B0), 0.4f to Color(0xFFD9A9D6),
-                            0.66f to Sf.Sky, 1f to Sf.Cloud,
-                        ),
-                    ),
-            ) {
+            BoxWithConstraints(Modifier.fillMaxWidth().height(MapHeight)) {
                 val w = maxWidth
-                Canvas(Modifier.fillMaxSize()) {
-                    val pts = (listOf(villageSpot.copy(top = 1010.dp)) + worldSpots.map { it.copy(top = it.top + 60.dp) })
-                        .map { Offset(size.width * it.leftPercent / 100f, it.top.toPx()) }
-                    val p = Path().apply {
-                        moveTo(pts[0].x, pts[0].y)
-                        pts.drop(1).forEach { lineTo(it.x, it.y) }
-                    }
-                    drawPath(p, Color.White, alpha = 0.9f, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, pathEffect = dotted(2f, 12.dp.toPx())))
-                }
+                Canvas(Modifier.fillMaxSize()) { nightSky(current) }
                 MapSpot(w, villageSpot, enabled = true, onClick = onVillage, title = "Sky Village", subtitle = "Watch the story again") {
-                    VillageArt(Modifier.size(150.dp, 130.dp))
+                    IslandArt(IsleKind.Village, Light.Gold, lit = true, IsleSize, cracked = shards < worlds.size)
                 }
                 worlds.forEachIndexed { i, world ->
                     val locked = !isWorldUnlocked(i, stars)
@@ -122,11 +102,12 @@ internal fun SkyMapScreen(
                     MapSpot(
                         w, worldSpots[i], enabled = !locked, onClick = { onWorld(i) },
                         title = world.name,
-                        subtitle = if (locked) "Finish ${worlds[i - 1].name}" else "★ $earned of 30",
+                        subtitle = if (locked) "Finish ${worlds[i - 1].name}" else "$earned of 30",
                         locked = locked,
+                        starred = true,
                         hero = if (i == current) hero else null,
                     ) {
-                        IslandArt(world, locked, Modifier.size(150.dp, 105.dp))
+                        IslandArt(isleKinds[i], Looks[i].lip, lit = !locked, IsleSize, shardWon = (stars[world.levels.last().number] ?: 0) > 0)
                     }
                 }
             }
@@ -143,6 +124,7 @@ private fun MapSpot(
     title: String,
     subtitle: String,
     locked: Boolean = false,
+    starred: Boolean = false,
     hero: BirdStyle? = null,
     art: @Composable () -> Unit,
 ) {
@@ -155,21 +137,32 @@ private fun MapSpot(
     ) {
         Box(contentAlignment = Alignment.TopCenter) {
             art()
-            if (hero != null) BirdImage(hero, 60.dp, Modifier.offset(y = (-40).dp), bob = true)
+            if (hero != null) BirdImage(hero, 72.dp, Modifier.offset(y = (-34).dp), bob = true, glow = true)
         }
-        Column(
-            Modifier
-                .shadow(2.dp, RoundedCornerShape(14.dp))
-                .background(Color(0xF2FFFFFF), RoundedCornerShape(14.dp))
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Sf.Ink)
-            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                if (locked) Icon(Icons.Filled.Lock, contentDescription = null, tint = Sf.InkSoft, modifier = Modifier.size(13.dp).padding(end = 2.dp))
-                Text(subtitle, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Sf.InkSoft)
+        Text(title, style = MapText, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (locked) Light.CardText else Color.White)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            when {
+                locked -> Icon(Icons.Filled.Lock, contentDescription = null, tint = Light.Dim, modifier = Modifier.size(13.dp))
+                starred -> StarIcon(true, width = 14.dp)
             }
+            Text(subtitle, style = MapText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = if (starred && !locked) Light.Gold else Light.Dim)
         }
+    }
+}
+
+/** Map labels sit on the route line, so they carry a dark halo. */
+private val MapText = TextStyle(shadow = Shadow(Color(0xFF0B0A24), blurRadius = 18f))
+
+/** Dark capsule in the corner of a story screen that counts shards or stars. */
+@Composable
+internal fun CountPill(text: String, icon: @Composable () -> Unit) {
+    Row(
+        Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        icon()
+        Text(text, fontWeight = FontWeight.Bold, color = Light.Gold, fontSize = 14.sp)
     }
 }
 
@@ -180,68 +173,49 @@ internal fun ShardIcon(filled: Boolean, modifier: Modifier = Modifier) {
             moveTo(size.width / 2f, 0f); lineTo(size.width, size.height / 2f)
             lineTo(size.width / 2f, size.height); lineTo(0f, size.height / 2f); close()
         }
-        if (filled) drawPath(p, Sf.Sun)
-        drawPath(p, if (filled) Color(0xFFE6A94B) else Color(0xFFB9B4D6), style = Stroke(2.dp.toPx()))
+        if (filled) drawPath(p, Light.Gold)
+        drawPath(p, if (filled) Color(0xFFFFF6CF) else Light.Dim, style = Stroke(1.5.dp.toPx()))
     }
 }
 
-/** World island on a 160 x 112 grid. */
+private val isleKinds = listOf(IsleKind.Forest, IsleKind.Ocean, IsleKind.Candy, IsleKind.Galaxy)
+private val IsleSize = Modifier.size(156.dp, 142.dp)
+
+/** An island, with its Star Shard above it once the world is finished. */
 @Composable
-internal fun IslandArt(world: WorldSpec, locked: Boolean, modifier: Modifier = Modifier) {
+private fun IslandArt(kind: IsleKind, color: Color, lit: Boolean, modifier: Modifier, cracked: Boolean = true, shardWon: Boolean = false) {
     Canvas(modifier) {
-        val s = size.width / 160f
+        val s = size.width / 156f
         withTransform({ scale(s, s, Offset.Zero) }) {
-            if (!locked) glow(80f, 50f, 80f, Color(0x55FFFFFF))
-            val (top, side) = when (world.id) {
-                "forest" -> Sf.Leaf to Sf.Wood
-                "ocean" -> Sf.Aqua to Color(0xFF4BB3AE)
-                "candy" -> Sf.Pink to Color(0xFFE58BB0)
-                else -> Sf.Lavender to Color(0xFF6E62B8)
-            }
-            island(80f, 50f, 72f, mute(top, locked), mute(side, locked))
-            decorate(world.id, locked)
+            isle(78f, 76f, 1f, color, kind, lit, cracked = cracked)
+            if (shardWon) shard(78f, -10f, 14f)
         }
     }
 }
 
-private fun DrawScope.decorate(id: String, locked: Boolean) {
-    when (id) {
-        "forest" -> {
-            tree(80f, 20f, 0.6f, locked)
-            drawCircle(mute(Sf.Pink, locked), 4f, Offset(40f, 44f))
-            drawCircle(mute(Sf.Sun, locked), 4f, Offset(118f, 46f))
-        }
-        "ocean" -> {
-            drawCircle(mute(Color.White, locked), 9f, Offset(60f, 22f), style = Stroke(3f))
-            drawCircle(mute(Color.White, locked), 6f, Offset(84f, 12f), style = Stroke(3f))
-            drawCircle(mute(Color(0xFFFF9E8A), locked), 8f, Offset(108f, 36f))
-        }
-        "candy" -> {
-            drawRect(mute(Color.White, locked), Offset(78f, 18f), androidx.compose.ui.geometry.Size(4f, 26f))
-            drawCircle(mute(Color(0xFFFF7FA8), locked), 12f, Offset(80f, 18f))
-            drawCircle(mute(Color.White, locked), 6f, Offset(80f, 18f))
-            drawCircle(mute(Color(0xFF9BE0C9), locked), 7f, Offset(50f, 40f))
-            drawCircle(mute(Sf.Lavender, locked), 7f, Offset(108f, 40f))
-        }
-        else -> {
-            drawCircle(mute(Sf.Sun, locked), 13f, Offset(80f, 22f))
-            drawOval(
-                mute(Color.White, locked), Offset(56f, 16f), androidx.compose.ui.geometry.Size(48f, 12f),
-                style = Stroke(3f),
-            )
-        }
-    }
-}
+private val MapStars = StarField(120, 5, 1f).stars
 
-@Composable
-private fun VillageArt(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val s = size.width / 160f
-        withTransform({ scale(s, s, Offset.Zero) }) {
-            island(80f, 96f, 72f, Sf.Leaf, Sf.Bark)
-            house(18f, 68f, Sf.Pink)
-            house(110f, 70f, Sf.Aqua)
-            lantern(80f, 42f, 22f, cracked = true)
-        }
+/** Night at the top, the last light near the village, and the route: gold as far as the hero has come. */
+private fun DrawScope.nightSky(current: Int) {
+    drawRect(
+        Brush.verticalGradient(
+            0f to Light.Night, 0.35f to Color(0xFF241B55), 0.62f to Color(0xFF4A2A5C),
+            0.82f to Color(0xFF1D4250), 1f to Color(0xFF12302A),
+        ),
+    )
+    MapStars.forEachIndexed { i, (sx, sy, d) ->
+        drawCircle(
+            Color.White, d * 0.7f * density, Offset(sx / World.WIDTH * size.width, sy * size.height),
+            alpha = (0.35f + i % 4 * 0.12f) * (1f - sy * 0.75f),
+        )
     }
+    val points = (listOf(villageSpot) + worldSpots).map { Offset(size.width * it.leftPercent / 100f, (it.top + 80.dp).toPx()) }
+    fun route(from: Int, to: Int) = Path().apply {
+        moveTo(points[from].x, points[from].y)
+        for (i in from + 1..to) lineTo(points[i].x, points[i].y)
+    }
+    if (current + 1 < points.lastIndex) {
+        drawPath(route(current + 1, points.lastIndex), Light.Pale, 0.5f, round(2.dp.toPx(), dotted(2.dp.toPx(), 9.dp.toPx())))
+    }
+    drawPath(route(0, current + 1), Light.Gold, style = round(3.dp.toPx()))
 }
