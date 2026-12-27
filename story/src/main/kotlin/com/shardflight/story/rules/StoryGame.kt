@@ -187,6 +187,7 @@ class StoryGame(val spec: LevelSpec) : FlightGame(spec.seed) {
                 }
                 starY = (if (my > World.HEIGHT * 0.45f) my - clear else my + clear).coerceIn(90f, World.FLOOR - 60f)
             }
+            if (hazard == null) starY = (my + side * spec.starOffset).coerceIn(90f, World.FLOOR - 60f)
             if (i == rescueAt) {
                 chick = Pickup(cx, (starY + if (starY > World.HEIGHT * 0.45f) -70f else 70f).coerceIn(90f, World.FLOOR - 60f))
             } else {
