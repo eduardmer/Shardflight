@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -270,6 +271,9 @@ fun FlockScreen(selected: Int, friends: Set<String>, onSelect: (Int) -> Unit, on
     }
 }
 
+/** Public privacy policy page, also linked from the Play Store listing. */
+const val PRIVACY_POLICY_URL = "https://eduardmer.github.io/Shardflight/privacy-policy/"
+
 @Composable
 fun SettingsScreen(
     sound: Boolean,
@@ -309,6 +313,15 @@ fun SettingsScreen(
                 fontSize = 17,
             )
             if (done) Text("Progress on this device was reset.", color = SoftText, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Spacer(Modifier.size(8.dp))
+            val uriHandler = LocalUriHandler.current
+            BigButton(
+                "Privacy policy",
+                onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } },
+                color = DuskButton,
+                contentColor = Color.White,
+                fontSize = 17,
+            )
         }
     }
 }
