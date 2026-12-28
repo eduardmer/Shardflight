@@ -8,6 +8,9 @@ on:
       - 'screenshots/**'
       - '.github/workflows/screenshots.yml'
 
+permissions:
+  contents: write
+
 jobs:
   screenshots:
     runs-on: ubuntu-latest
@@ -29,3 +32,15 @@ jobs:
         with:
           name: shardflight-store-screenshots
           path: screenshots/src/test/snapshots/images/
+
+      - name: Keep the images on the store-screenshots branch
+        run: |
+          mkdir -p /tmp/shots && cp screenshots/src/test/snapshots/images/*.png /tmp/shots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan store-screenshots
+          git rm -rf --quiet .
+          cp /tmp/shots/*.png .
+          git add *.png
+          git commit -m "Store screenshots from ${GITHUB_SHA::7}"
+          git push --force origin store-screenshots
