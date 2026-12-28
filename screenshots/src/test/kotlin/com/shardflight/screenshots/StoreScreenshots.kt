@@ -4,6 +4,11 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -47,7 +52,9 @@ import org.junit.Test
 class StoreScreenshots {
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 1920, softButtons = false),
+        // Paparazzi shrinks images over 1000 px, so each screen is drawn as four 540 x 960 quarters
+        // of a 1080 x 1920 layout and joined afterwards (see tools/join_screenshots.py).
+        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = QUARTER_W, screenHeight = QUARTER_H, softButtons = false),
         theme = "android:Theme.Material.Light.NoActionBar",
         maxPercentDifference = 100.0,
     )
@@ -70,7 +77,7 @@ class StoreScreenshots {
         shot("2_story_bubble_ocean") {
             StoryPlayScreen(
                 spec = spec, hero = Birds.Pip, feedback = quiet, hasNext = true,
-                onWin = { _, _ -> }, onNext = {}, onExit = {}, initial = game,
+                onWin = { _, _ -> }, onNext = {}, onExit = {}, initial = remember { game.copy() },
             )
         }
     }
@@ -78,7 +85,7 @@ class StoreScreenshots {
     @Test
     fun echoMoth() {
         val game = playEndless(seeds = 1L..300L, make = ::EchoGame, minScore = 14) { g -> g.time - g.lastTap in 0.12f..0.2f }
-        shot("3_endless_echo_moth") { endless { EchoMothGame(game, paused = false, feedback = quiet, onRunEnded = {}) } }
+        shot("3_endless_echo_moth") { endless { EchoMothGame(game, paused = true, feedback = quiet, onRunEnded = {}) } }
     }
 
     @Test
@@ -86,13 +93,13 @@ class StoreScreenshots {
         val game = playEndless(seeds = 1L..300L, make = ::EmberGame, minScore = 12, ember = true) { g ->
             g.pickups.any { !it.taken && it.x > g.x + 40f && it.x < World.WIDTH - 30f }
         }
-        shot("4_endless_ember_drift") { endless { EmberDriftGame(game, paused = false, feedback = quiet, onRunEnded = {}) } }
+        shot("4_endless_ember_drift") { endless { EmberDriftGame(game, paused = true, feedback = quiet, onRunEnded = {}) } }
     }
 
     @Test
     fun tickwing() {
         val game = playEndless(seeds = 1L..300L, make = ::TickGame, minScore = 12) { g -> g.time - g.lastTap < 0.15f }
-        shot("5_endless_tickwing") { endless { TickwingGame(game, paused = false, feedback = quiet, onRunEnded = {}) } }
+        shot("5_endless_tickwing") { endless { TickwingGame(game, paused = true, feedback = quiet, onRunEnded = {}) } }
     }
 
     /** The endless screen as the app shows it: the game with the pause button on top. */
@@ -105,16 +112,29 @@ class StoreScreenshots {
     }
 
     private fun shot(name: String, content: @Composable () -> Unit) {
-        paparazzi.snapshot(name) {
-            val lifecycle = LocalLifecycleOwner.current.lifecycle
-            val back = remember {
-                object : OnBackPressedDispatcherOwner {
-                    override val onBackPressedDispatcher = OnBackPressedDispatcher()
-                    override val lifecycle: Lifecycle get() = lifecycle
+        for (quarter in 0 until 4) {
+            paparazzi.snapshot("${name}_q$quarter") {
+                val lifecycle = LocalLifecycleOwner.current.lifecycle
+                val back = remember {
+                    object : OnBackPressedDispatcherOwner {
+                        override val onBackPressedDispatcher = OnBackPressedDispatcher()
+                        override val lifecycle: Lifecycle get() = lifecycle
+                    }
                 }
-            }
-            CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back) {
-                ShardflightTheme { content() }
+                val density = LocalDensity.current
+                val (w, h) = with(density) { QUARTER_W.toDp() to QUARTER_H.toDp() }
+                CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back) {
+                    ShardflightTheme {
+                        Box(Modifier.fillMaxSize().clipToBounds()) {
+                            Box(
+                                Modifier
+                                    .wrapContentSize(Alignment.TopStart, unbounded = true)
+                                    .offset(x = -w * (quarter % 2), y = -h * (quarter / 2))
+                                    .requiredSize(w * 2, h * 2),
+                            ) { content() }
+                        }
+                    }
+                }
             }
         }
     }
@@ -142,7 +162,10 @@ class StoreScreenshots {
                 if (g.vy > 0f && g.y > target + 12f && g.time - g.lastTap > 0.18f) g.tap()
                 g.step(World.STEP)
                 steps++
-                if (g.score >= minScore && g.state == RunState.Playing && clearOfWalls(g) && looksGood(g)) return g
+                if (g.score >= minScore && g.state == RunState.Playing && clearOfWalls(g) && looksGood(g)) {
+                    g.drainEvents { }
+                    return g
+                }
             }
         }
         error("No run reached $minScore points")
@@ -185,8 +208,16 @@ class StoreScreenshots {
             }
             game.step(World.STEP)
             k++
-            if (game.hits == 0 && game.time - game.lastTap > 0.1f && looksGood(game)) return game
+            if (game.hits == 0 && game.time - game.lastTap > 0.1f && looksGood(game)) {
+                game.drainEvents { }
+                return game
+            }
         }
         error("The story bot never reached a good moment")
+    }
+
+    private companion object {
+        const val QUARTER_W = 540
+        const val QUARTER_H = 960
     }
 }

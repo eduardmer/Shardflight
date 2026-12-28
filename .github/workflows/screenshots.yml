@@ -7,6 +7,7 @@ on:
     paths:
       - 'screenshots/**'
       - '.github/workflows/screenshots.yml'
+      - 'tools/join_screenshots.py'
 
 permissions:
   contents: write
@@ -28,14 +29,18 @@ jobs:
       - name: Render the store screenshots
         run: ./gradlew --no-daemon :screenshots:recordPaparazziDebug
 
+      - name: Join the quarters into 1080 x 1920 images
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/join_screenshots.py screenshots/src/test/snapshots/images /tmp/shots
+
       - uses: actions/upload-artifact@v4
         with:
           name: shardflight-store-screenshots
-          path: screenshots/src/test/snapshots/images/
+          path: /tmp/shots/
 
       - name: Keep the images on the store-screenshots branch
         run: |
-          mkdir -p /tmp/shots && cp screenshots/src/test/snapshots/images/*.png /tmp/shots/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan store-screenshots
