@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
 import com.shardflight.designsystem.Birds
 import com.shardflight.designsystem.PauseButton
 import com.shardflight.designsystem.ShardflightTheme
@@ -45,16 +46,29 @@ import kotlin.math.abs
 import org.junit.Rule
 import org.junit.Test
 
+/** Phone screenshots: 1080 x 1920 at phone density. */
+class PhoneScreenshots : StoreScreenshots("phone", dpi = 440)
+
+/** 7-inch tablet screenshots: 1080 x 1920 laid out as a 600 dp wide tablet. */
+class Tablet7Screenshots : StoreScreenshots("tablet7", dpi = 288)
+
 /**
  * Play Store screenshots, drawn by the real game screens at 1080 x 1920 (9:16).
  * Each game is played by a small bot first, so the picture shows a run in progress.
  */
-class StoreScreenshots {
+abstract class StoreScreenshots(private val prefix: String, dpi: Int) {
     @get:Rule
     val paparazzi = Paparazzi(
         // Paparazzi shrinks images over 1000 px, so each screen is drawn as four 540 x 960 quarters
         // of a 1080 x 1920 layout and joined afterwards (see tools/join_screenshots.py).
-        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = QUARTER_W, screenHeight = QUARTER_H, softButtons = false),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(
+            screenWidth = QUARTER_W,
+            screenHeight = QUARTER_H,
+            xdpi = dpi,
+            ydpi = dpi,
+            density = Density.create(dpi),
+            softButtons = false,
+        ),
         theme = "android:Theme.Material.Light.NoActionBar",
         maxPercentDifference = 100.0,
     )
@@ -113,7 +127,7 @@ class StoreScreenshots {
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         for (quarter in 0 until 4) {
-            paparazzi.snapshot("${name}_q$quarter") {
+            paparazzi.snapshot("${prefix}_${name}_q$quarter") {
                 val lifecycle = LocalLifecycleOwner.current.lifecycle
                 val back = remember {
                     object : OnBackPressedDispatcherOwner {
@@ -216,7 +230,7 @@ class StoreScreenshots {
         error("The story bot never reached a good moment")
     }
 
-    private companion object {
+    protected companion object {
         const val QUARTER_W = 540
         const val QUARTER_H = 960
     }

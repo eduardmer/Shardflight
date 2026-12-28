@@ -9,7 +9,7 @@ src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 groups = {}
 for f in sorted(src.glob("*_q[0-3].png")):
-    name = re.sub(r"^.*?_(\d_[a-z_]+)_q\d\.png$", r"\1", f.name)
+    name = re.sub(r"^.*_((?:phone|tablet\d+)_\d_[a-z_]+)_q\d\.png$", r"\1", f.name)
     groups.setdefault(name, {})[int(f.stem[-1])] = f
 for name, parts in sorted(groups.items()):
     tiles = [Image.open(parts[i]).convert("RGB") for i in range(4)]
