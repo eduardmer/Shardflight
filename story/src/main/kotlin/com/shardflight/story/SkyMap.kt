@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shardflight.designsystem.BirdImage
@@ -90,8 +91,11 @@ fun SkyMapScreen(
         TopBar("Sky map", onBack, titleColor = Color.White) {
             CountPill("$shards/4") { repeat(4) { ShardIcon(filled = it < shards) } }
         }
-        Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
-            BoxWithConstraints(Modifier.fillMaxWidth().height(MapHeight)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        // On screens taller than the map, the night sky continues above it so the village stays at the bottom.
+        val extra = (maxHeight - MapHeight).coerceAtLeast(0.dp)
+        Box(Modifier.fillMaxWidth().verticalScroll(scroll)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = extra).height(MapHeight)) {
                 val w = maxWidth
                 Canvas(Modifier.fillMaxSize()) { nightSky(current) }
                 MapSpot(w, villageSpot, enabled = true, onClick = onVillage, title = "Sky Village", subtitle = "Watch the story again") {
@@ -112,6 +116,7 @@ fun SkyMapScreen(
                     }
                 }
             }
+        }
         }
     }
 }
