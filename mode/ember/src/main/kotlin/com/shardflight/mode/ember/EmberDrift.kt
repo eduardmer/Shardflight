@@ -51,6 +51,18 @@ fun EmberDriftGame(
     modifier: Modifier = Modifier,
 ) {
     val game = remember(runId) { EmberGame(System.nanoTime() + runId) }
+    EmberDriftGame(game, paused, feedback, onRunEnded, modifier)
+}
+
+/** The same screen for a run you created yourself, for example with a fixed seed or for store screenshots. */
+@Composable
+fun EmberDriftGame(
+    game: EmberGame,
+    paused: Boolean,
+    feedback: GameFeedback,
+    onRunEnded: (RunResult) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     EndlessGameScreen(
         game = game,
         title = EmberDrift.TITLE,

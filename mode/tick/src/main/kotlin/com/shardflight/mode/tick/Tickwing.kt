@@ -57,6 +57,18 @@ fun TickwingGame(
     modifier: Modifier = Modifier,
 ) {
     val game = remember(runId) { TickGame(System.nanoTime() + runId) }
+    TickwingGame(game, paused, feedback, onRunEnded, modifier)
+}
+
+/** The same screen for a run you created yourself, for example with a fixed seed or for store screenshots. */
+@Composable
+fun TickwingGame(
+    game: TickGame,
+    paused: Boolean,
+    feedback: GameFeedback,
+    onRunEnded: (RunResult) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     EndlessGameScreen(
         game = game,
         title = Tickwing.TITLE,

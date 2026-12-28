@@ -62,8 +62,9 @@ import com.shardflight.story.rules.LevelSpec
 import com.shardflight.story.rules.StoryGame
 import com.shardflight.story.rules.StoryRecorder
 
+/** One story level with its HUD, pause menu and results. [initial] starts from a run you prepared, for example for store screenshots. */
 @Composable
-internal fun StoryPlayScreen(
+fun StoryPlayScreen(
     spec: LevelSpec,
     hero: BirdStyle,
     feedback: GameFeedback,
@@ -72,10 +73,11 @@ internal fun StoryPlayScreen(
     onWin: (stars: Int, collected: Int) -> Unit,
     onNext: () -> Unit,
     onExit: () -> Unit,
+    initial: StoryGame? = null,
 ) {
     var runId by remember(spec) { mutableIntStateOf(0) }
     val look = Looks[spec.worldIndex]
-    val game = remember(spec, runId) { StoryGame(spec) }
+    val game = remember(spec, runId) { if (runId == 0 && initial != null) initial else StoryGame(spec) }
     var paused by remember(game) { mutableStateOf(false) }
     var showResult by remember(game) { mutableStateOf(false) }
     val playLog = LocalPlayLog.current

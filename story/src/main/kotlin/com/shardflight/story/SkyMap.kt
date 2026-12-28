@@ -63,8 +63,9 @@ private data class Spot(val leftPercent: Float, val top: Dp)
 private val worldSpots = listOf(Spot(28f, 740.dp), Spot(70f, 520.dp), Spot(29f, 300.dp), Spot(70f, 70.dp))
 private val villageSpot = Spot(50f, 945.dp)
 
+/** The sky map with Sky Village and the four world islands. */
 @Composable
-internal fun SkyMapScreen(
+fun SkyMapScreen(
     stars: Map<Int, Int>,
     hero: BirdStyle,
     onBack: () -> Unit,

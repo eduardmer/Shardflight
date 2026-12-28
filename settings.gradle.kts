@@ -26,4 +26,5 @@ include(
     ":story",
     ":core:designsystem",
     ":core:progress",
+    ":screenshots",
 )
