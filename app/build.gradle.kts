@@ -16,12 +16,12 @@ val releaseKeystore = rootProject.file("shard_flight.jks")
 
 android {
     namespace = "com.shardflight.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.shardflight"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 2
         versionName = "0.1.1"
     }

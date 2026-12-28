@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.shardflight.story"
-    compileSdk = 35
+    compileSdk = 36
     resourcePrefix = "story_"
 
     defaultConfig {

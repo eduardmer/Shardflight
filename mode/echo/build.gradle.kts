@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.shardflight.mode.echo"
-    compileSdk = 35
+    compileSdk = 36
     resourcePrefix = "echo_"
 
     defaultConfig {

@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.shardflight.engine.compose"
-    compileSdk = 35
+    compileSdk = 36
     resourcePrefix = "engine_"
 
     defaultConfig {

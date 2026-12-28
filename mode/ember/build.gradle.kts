@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.shardflight.mode.ember"
-    compileSdk = 35
+    compileSdk = 36
     resourcePrefix = "ember_"
 
     defaultConfig {

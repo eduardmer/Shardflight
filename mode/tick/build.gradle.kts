@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.shardflight.mode.tick"
-    compileSdk = 35
+    compileSdk = 36
     resourcePrefix = "tick_"
 
     defaultConfig {

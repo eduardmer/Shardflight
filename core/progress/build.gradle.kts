@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.shardflight.progress"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26

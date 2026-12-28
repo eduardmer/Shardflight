@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.shardflight.designsystem"
-    compileSdk = 35
+    compileSdk = 36
     resourcePrefix = "ds_"
 
     defaultConfig {
