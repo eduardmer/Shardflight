@@ -9,3 +9,7 @@ captures/
 
 # Play logs pulled from a phone
 playlogs/
+
+# Release signing keys
+*.jks
+*.keystore
