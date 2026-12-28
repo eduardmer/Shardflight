@@ -52,6 +52,9 @@ class PhoneScreenshots : StoreScreenshots("phone", dpi = 440)
 /** 7-inch tablet screenshots: 1080 x 1920 laid out as a 600 dp wide tablet. */
 class Tablet7Screenshots : StoreScreenshots("tablet7", dpi = 288)
 
+/** 10-inch tablet screenshots: 1080 x 1920 laid out as an 800 dp wide tablet. */
+class Tablet10Screenshots : StoreScreenshots("tablet10", dpi = 216)
+
 /**
  * Play Store screenshots, drawn by the real game screens at 1080 x 1920 (9:16).
  * Each game is played by a small bot first, so the picture shows a run in progress.
