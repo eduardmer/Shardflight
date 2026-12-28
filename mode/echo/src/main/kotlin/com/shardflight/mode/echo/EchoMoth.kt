@@ -52,6 +52,18 @@ fun EchoMothGame(
     modifier: Modifier = Modifier,
 ) {
     val game = remember(runId) { EchoGame(System.nanoTime() + runId) }
+    EchoMothGame(game, paused, feedback, onRunEnded, modifier)
+}
+
+/** The same screen for a run you created yourself, for example with a fixed seed or for store screenshots. */
+@Composable
+fun EchoMothGame(
+    game: EchoGame,
+    paused: Boolean,
+    feedback: GameFeedback,
+    onRunEnded: (RunResult) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     EndlessGameScreen(
         game = game,
         title = EchoMoth.TITLE,

@@ -13,3 +13,6 @@ playlogs/
 # Release signing keys
 *.jks
 *.keystore
+
+# Rendered store screenshots are uploaded by CI, not kept in git.
+screenshots/src/test/snapshots/
